@@ -116,10 +116,15 @@ func (f *FileOperations) RenamePath(oldPath, newName string) error {
 }
 
 // CopyPath copies a file or directory from source to destination.
+// The destination can not be the source itself or a path inside it.
 func (f *FileOperations) CopyPath(src, dst string) error {
 	srcInfo, err := os.Stat(src)
 	if err != nil {
 		return err
+	}
+
+	if pathutil.IsWithin(src, dst) {
+		return fmt.Errorf("cannot copy %s into itself", filepath.Base(src))
 	}
 
 	if srcInfo.IsDir() {
