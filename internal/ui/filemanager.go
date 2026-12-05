@@ -513,6 +513,7 @@ func (fm *FileManager) PasteClipboard() {
 	}
 
 	if err != nil {
+		logging.Error("Failed to paste %s: %v", clipboardItem.Path, err)
 		return
 	}
 
