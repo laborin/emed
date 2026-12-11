@@ -2,7 +2,7 @@ module github.com/laborin/emed
 
 go 1.25
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
