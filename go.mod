@@ -11,7 +11,7 @@ require (
 	github.com/gdamore/tcell/v2 v2.8.1
 	github.com/gorilla/websocket v1.5.3
 	github.com/laborin/vt10x v0.0.0-20260703175906-60f62f33a998
-	github.com/mattn/go-runewidth v0.0.31
+	github.com/mattn/go-runewidth v0.0.32
 	github.com/rivo/tview v0.42.1-0.20260302150942-f39b95c73dbb
 )
 
