@@ -134,30 +134,34 @@ func isExecutableFileLower(lower string) bool {
 	return false
 }
 
-func getFileEmoji(filename string, isDir bool, isExpanded bool) (rune, []rune) {
+// getFileEmoji returns the icon of a tree row. Use only emoji that are two
+// columns wide by themselves: the ones that need a variation selector (like
+// the gear, U+2699 U+FE0F) have one column for tcell and two for many
+// terminals, and everything after them in the row gets shifted.
+func getFileEmoji(filename string, isDir bool, isExpanded bool) rune {
 	if isDir {
 		if isExpanded {
-			return '📂', nil
+			return '📂'
 		}
-		return '📁', nil
+		return '📁'
 	}
 	lower := strings.ToLower(filename)
 	if isConfigFileLower(lower, filename) {
-		return '⚙', []rune{0xFE0F}
+		return '🔧'
 	}
 	if isImageFileLower(lower) {
-		return '🖼', []rune{0xFE0F}
+		return '🎨'
 	}
 	if isAudioFileLower(lower) {
-		return '🎵', nil
+		return '🎵'
 	}
 	if isCompressedFileLower(lower) {
-		return '📦', nil
+		return '📦'
 	}
 	if isExecutableFileLower(lower) {
-		return '⚡', nil
+		return '⚡'
 	}
-	return '📄', nil
+	return '📄'
 }
 
 // sortNodes sorts tree nodes with directories first, then by natural order.
@@ -487,10 +491,10 @@ func (t *HTree) Draw(screen tcell.Screen) {
 			}
 			visualPos++
 
-			emoji, combRunes := getFileEmoji(node.Text, node.IsDir, node.IsExpanded)
+			emoji := getFileEmoji(node.Text, node.IsDir, node.IsExpanded)
 			emojiStyle := tcell.StyleDefault.Foreground(fgColor).Background(bgColor)
 			if visualPos >= t.scrollX && drawX < width {
-				screen.SetContent(x+drawX, y+i, emoji, combRunes, emojiStyle)
+				screen.SetContent(x+drawX, y+i, emoji, nil, emojiStyle)
 				drawX += 2
 			}
 			visualPos += 2
