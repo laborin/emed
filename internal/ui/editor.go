@@ -94,6 +94,8 @@ type Editor struct {
 	onActiveFileChanged func(path string)
 	onSelectionChange   func(path string, text string, startRow, startCol, endRow, endCol int)
 	onFileSaved         func(path string)
+	onTabPathChanged    func(oldPath, newPath string)
+	rootPath            string
 	fileChangeHandler   *components.FileChangeHandler
 	dialogManager       *EditorDialogManager
 	tabClickInfo        []components.TabClickInfo
@@ -113,6 +115,7 @@ func NewEditor() *Editor {
 		fileChangeHandler: components.NewFileChangeHandler(),
 		dialogManager:     nil,
 		lineWrapEnabled:   defaultLineWrapEnabled,
+		rootPath:          ".",
 	}
 
 	e.contentArea.SetBackgroundColor(theme.Current.AppBg)
@@ -535,6 +538,7 @@ func (e *Editor) NewDocument() {
 		return
 	}
 
+	var tab *EditorTab
 	codeEditor := NewCodeEditor()
 	codeEditor.SetLineWrapEnabled(e.lineWrapEnabled)
 	if e.app != nil {
@@ -562,7 +566,7 @@ func (e *Editor) NewDocument() {
 		}
 		text, startRow, startCol, endRow, endCol, active := codeEditor.GetSelectionInfo()
 		if active {
-			e.onSelectionChange("", text, startRow, startCol, endRow, endCol)
+			e.onSelectionChange(tab.GetPath(), text, startRow, startCol, endRow, endCol)
 		}
 	})
 
@@ -570,7 +574,7 @@ func (e *Editor) NewDocument() {
 	container := tview.NewFlex().SetDirection(tview.FlexRow)
 	container.AddItem(codeEditor, 0, 1, true)
 
-	tab := &EditorTab{
+	tab = &EditorTab{
 		id:                 tabID,
 		path:               "",
 		modified:           false,
@@ -716,7 +720,7 @@ func (e *Editor) CloseCurrentTab() {
 	}
 
 	if tab.IsModified() {
-		fileName := filepath.Base(tab.path)
+		fileName := tab.GetTitle()
 		if e.dialogManager != nil {
 			e.dialogManager.ShowUnsavedChangesDialog(fileName,
 				func() {
@@ -779,7 +783,7 @@ func (e *Editor) SaveCurrentFile() {
 	}
 
 	if tab.path == "" {
-		// TODO: Show save dialog
+		e.showSaveAsDialog(tab, "")
 		return
 	}
 
@@ -804,10 +808,11 @@ func (e *Editor) saveTab(tab *EditorTab, path string) bool {
 		return false
 	}
 
-	if tab.path != path {
+	oldPath := tab.path
+	if oldPath != path {
 		e.tabsMu.Lock()
-		if e.tabsByPath[tab.path] == tab {
-			delete(e.tabsByPath, tab.path)
+		if e.tabsByPath[oldPath] == tab {
+			delete(e.tabsByPath, oldPath)
 		}
 		e.tabsByPath[path] = tab
 		tab.path = path
@@ -822,6 +827,9 @@ func (e *Editor) saveTab(tab *EditorTab, path string) bool {
 
 	if e.onFileSaved != nil {
 		e.onFileSaved(path)
+	}
+	if oldPath != path && e.onTabPathChanged != nil {
+		e.onTabPathChanged(oldPath, path)
 	}
 	return true
 }
