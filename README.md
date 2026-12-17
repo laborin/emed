@@ -144,7 +144,8 @@ Both features only exist in project mode, single file mode does not create any `
 - Ctrl+V: Pastes (copies or moves) the file in internal clipboard to the highlighted position.
 
 ### Editor
-- Ctrl+S: Save file.
+- Ctrl+N: Opens a new untitled document.
+- Ctrl+S: Save file. An untitled document asks for a file name, relative to the project root.
 - Ctrl+F: Search within the file. Compact two-row bar: Enter next match, Shift+Enter previous, Enter in the Replace field replaces and advances, Alt+A replaces all, Alt+C / Alt+W / Alt+R toggle case, whole word and regex.
 - Ctrl+Z / Ctrl+Y: Undo / redo.
 - Ctrl+C: Copy highlighted text to system clipboard.

@@ -25,7 +25,9 @@ func main() {
 	if pprofPort := os.Getenv("EMED_PPROF_PORT"); pprofPort != "" {
 		go func() {
 			addr := "localhost:" + pprofPort
-			http.ListenAndServe(addr, nil)
+			if err := http.ListenAndServe(addr, nil); err != nil {
+				logging.Error("pprof server failed: %v", err)
+			}
 		}()
 	}
 

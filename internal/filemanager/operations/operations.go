@@ -41,7 +41,7 @@ func (f *FileOperations) CreateFile(dirPath, name string) error {
 
 	file, err := os.Create(fullPath)
 	if err != nil {
-		return fmt.Errorf("failed to create file: %v", err)
+		return fmt.Errorf("failed to create file: %w", err)
 	}
 	defer file.Close()
 
@@ -66,7 +66,7 @@ func (f *FileOperations) CreateDirectory(dirPath, name string) error {
 
 	err := os.Mkdir(fullPath, 0755)
 	if err != nil {
-		return fmt.Errorf("failed to create directory: %v", err)
+		return fmt.Errorf("failed to create directory: %w", err)
 	}
 
 	return nil
@@ -76,12 +76,12 @@ func (f *FileOperations) CreateDirectory(dirPath, name string) error {
 func (f *FileOperations) DeletePath(path string) error {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return fmt.Errorf("failed to get absolute path: %v", err)
+		return fmt.Errorf("failed to get absolute path: %w", err)
 	}
 
 	workDir, err := filepath.Abs(f.workingDir)
 	if err != nil {
-		return fmt.Errorf("failed to get working directory: %v", err)
+		return fmt.Errorf("failed to get working directory: %w", err)
 	}
 
 	if !pathutil.IsWithin(workDir, absPath) {
@@ -143,12 +143,12 @@ func (f *FileOperations) CopyPath(src, dst string) error {
 func (f *FileOperations) MovePath(src, dst string) error {
 	absPath, err := filepath.Abs(src)
 	if err != nil {
-		return fmt.Errorf("failed to get absolute path: %v", err)
+		return fmt.Errorf("failed to get absolute path: %w", err)
 	}
 
 	workDir, err := filepath.Abs(f.workingDir)
 	if err != nil {
-		return fmt.Errorf("failed to get working directory: %v", err)
+		return fmt.Errorf("failed to get working directory: %w", err)
 	}
 
 	if !pathutil.IsWithin(workDir, absPath) {
@@ -157,7 +157,7 @@ func (f *FileOperations) MovePath(src, dst string) error {
 
 	absDst, err := filepath.Abs(dst)
 	if err != nil {
-		return fmt.Errorf("failed to get destination absolute path: %v", err)
+		return fmt.Errorf("failed to get destination absolute path: %w", err)
 	}
 	if !pathutil.IsWithin(workDir, absDst) {
 		return fmt.Errorf("cannot move files outside working directory")
@@ -243,12 +243,12 @@ func copySymlink(src, dst string) error {
 func (f *FileOperations) ValidatePath(path string) error {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
-		return fmt.Errorf("invalid path: %v", err)
+		return fmt.Errorf("invalid path: %w", err)
 	}
 
 	workDir, err := filepath.Abs(f.workingDir)
 	if err != nil {
-		return fmt.Errorf("failed to get working directory: %v", err)
+		return fmt.Errorf("failed to get working directory: %w", err)
 	}
 
 	if !pathutil.IsWithin(workDir, absPath) {

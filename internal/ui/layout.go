@@ -290,6 +290,11 @@ func (l *Layout) initialize() {
 		}
 	})
 
+	if l.projectStore != nil {
+		l.editor.SetRootPath(l.projectStore.Root())
+	}
+	l.editor.SetOnTabPathChanged(l.handleTabPathChanged)
+
 	mainLayout := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(l.mainArea, 0, 1, true).
 		AddItem(l.statusBar.GetView(), 1, 0, false)
@@ -381,7 +386,7 @@ func (l *Layout) beepHostTerminal() {
 	l.hostScreenMu.Unlock()
 
 	if screen != nil {
-		screen.Beep()
+		_ = screen.Beep() // not every terminal has a bell
 	}
 }
 
@@ -541,7 +546,8 @@ func (l *Layout) getHelpText() string {
   Ctrl+R         Rename File/Directory
   
 [blue]EDITOR:[-]
-  Ctrl+S         Save File
+  Ctrl+N         New Untitled Document
+  Ctrl+S         Save File (asks for a name if untitled)
   Ctrl+W         Close Current Tab
   Ctrl+F         Find/Replace in Document
   Ctrl+Z         Undo
@@ -846,6 +852,9 @@ func (l *Layout) handleMainModeCtrlShortcuts(event *tcell.EventKey) (*tcell.Even
 		if l.focusedPanel == 0 {
 			return event, true
 		}
+		if l.focusedPanel == 1 {
+			l.newDocument()
+		}
 		return nil, true
 	case tcell.KeyCtrlX, tcell.KeyCtrlV, tcell.KeyCtrlD, tcell.KeyCtrlR:
 		if l.focusedPanel == 0 {
@@ -1007,6 +1016,40 @@ func (l *Layout) OpenFile(path string) {
 	}
 
 	l.focusEditor()
+	l.saveSession()
+}
+
+// newDocument opens an untitled document and focuses it.
+func (l *Layout) newDocument() {
+	hadNoTabs := !l.editor.HasTabs()
+	l.editor.NewDocument()
+	if hadNoTabs {
+		l.rebuildLayout()
+	}
+	l.focusEditor()
+}
+
+// handleTabPathChanged updates everything that tracks open files by path
+// after a save moved a tab from oldPath (empty if untitled) to newPath.
+func (l *Layout) handleTabPathChanged(oldPath, newPath string) {
+	if oldPath != "" {
+		delete(l.openFileInodes, oldPath)
+	}
+	if l.fileWatcher != nil {
+		if oldPath != "" {
+			l.fileWatcher.RemoveOpenFile(oldPath)
+		}
+		l.fileWatcher.AddOpenFile(newPath)
+		l.statusBar.SetWatchedDirs(l.fileWatcher.GetWatchedDirsCount())
+	}
+	l.fileManager.RefreshDirectory(filepath.Dir(newPath))
+	l.fileManager.RevealFile(newPath)
+	if l.statusBar != nil {
+		l.statusBar.UpdateGitBranchForFile(newPath)
+	}
+	if l.claudeIntegration != nil {
+		l.claudeIntegration.NotifyOpenEditorsChanged()
+	}
 	l.saveSession()
 }
 

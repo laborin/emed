@@ -196,10 +196,11 @@ func (t *VT10XTerminal) flushWrites() {
 	}
 }
 
-// Write sends data to the terminal's stdin.
-func (t *VT10XTerminal) Write(data []byte) (int, error) {
+// Write sends data to the terminal's stdin. It is buffered, errors are
+// logged when the buffer is flushed.
+func (t *VT10XTerminal) Write(data []byte) {
 	if !t.ptyMgr.IsRunning() {
-		return 0, nil
+		return
 	}
 
 	t.writeMutex.Lock()
@@ -216,8 +217,6 @@ func (t *VT10XTerminal) Write(data []byte) (int, error) {
 		t.writeTimer = time.AfterFunc(time.Millisecond, t.flushWrites)
 		t.writeMutex.Unlock()
 	}
-
-	return len(data), nil
 }
 
 func min(a, b int) int {
@@ -297,7 +296,9 @@ func (t *VT10XTerminal) writeProcessor() {
 			return
 		case data := <-t.writeChan:
 			t.vtMutex.Lock()
-			t.vt.Write(data)
+			if _, err := t.vt.Write(data); err != nil {
+				logging.Error("Terminal emulator write error: %v", err)
+			}
 			mode := t.vt.Mode()
 			t.vtMutex.Unlock()
 
@@ -415,7 +416,9 @@ func (t *VT10XTerminal) Draw(screen tcell.Screen) {
 		t.rows = height
 		t.cols = width
 		if t.ptyMgr.IsRunning() {
-			t.ptyMgr.Resize(width, height)
+			if err := t.ptyMgr.Resize(width, height); err != nil {
+				logging.Error("Failed to resize the PTY: %v", err)
+			}
 		}
 	}
 	t.vtMutex.Unlock()
@@ -698,7 +701,9 @@ func (t *VT10XTerminal) MouseHandler() func(action tview.MouseAction, event *tce
 		if t.ptyMgr.IsRunning() && (t.mouseReportingActive() || t.altScreenActive()) {
 			mouseSeq := t.generateMouseSequence(action, event, termX+1, termY+1)
 			if mouseSeq != "" {
-				t.ptyMgr.Write([]byte(mouseSeq))
+				if err := t.ptyMgr.Write([]byte(mouseSeq)); err != nil {
+					logging.Error("PTY mouse write error: %v", err)
+				}
 				return true, nil
 			}
 		}

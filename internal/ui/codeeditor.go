@@ -17,6 +17,7 @@ import (
 	"github.com/laborin/emed/internal/core/selection"
 	"github.com/laborin/emed/internal/core/syntax"
 	"github.com/laborin/emed/internal/git"
+	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
 )
@@ -1471,7 +1472,9 @@ func (e *CodeEditor) copySelection() {
 	startRow, startCol, endRow, endCol := e.selection.GetNormalizedRange()
 	text := e.buffer.GetTextRange(startRow, startCol, endRow, endCol)
 	if text != "" {
-		e.clipboard.Copy(text)
+		if err := e.clipboard.Copy(text); err != nil {
+			logging.Error("Failed to copy to the clipboard: %v", err)
+		}
 	}
 }
 

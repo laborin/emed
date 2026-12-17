@@ -7,6 +7,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/laborin/emed/internal/git"
+	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/terminal/pty"
 	"github.com/laborin/emed/internal/terminal/scrollback"
 	"github.com/laborin/emed/internal/theme"
@@ -127,36 +128,25 @@ func (l *LazygitModal) navigateToCommit() {
 	// Wait for lazygit to fully initialize
 	time.Sleep(800 * time.Millisecond)
 
-	if !l.terminal.ptyMgr.IsRunning() {
-		return
+	steps := []struct {
+		keys string
+		wait time.Duration
+	}{
+		{"4", 150 * time.Millisecond}, // focus the commits panel
+		{"/", 150 * time.Millisecond}, // open the search prompt
+		{l.commitHash, 100 * time.Millisecond},
+		{"\r", 0}, // confirm the search
 	}
-
-	// Press '4' to focus the commits panel
-	l.terminal.ptyMgr.Write([]byte("4"))
-	time.Sleep(150 * time.Millisecond)
-
-	if !l.terminal.ptyMgr.IsRunning() {
-		return
+	for _, step := range steps {
+		if !l.terminal.ptyMgr.IsRunning() {
+			return
+		}
+		if err := l.terminal.ptyMgr.Write([]byte(step.keys)); err != nil {
+			logging.Error("Failed to send keys to lazygit: %v", err)
+			return
+		}
+		time.Sleep(step.wait)
 	}
-
-	// Press '/' to open the search/filter prompt
-	l.terminal.ptyMgr.Write([]byte("/"))
-	time.Sleep(150 * time.Millisecond)
-
-	if !l.terminal.ptyMgr.IsRunning() {
-		return
-	}
-
-	// Type the commit hash
-	l.terminal.ptyMgr.Write([]byte(l.commitHash))
-	time.Sleep(100 * time.Millisecond)
-
-	if !l.terminal.ptyMgr.IsRunning() {
-		return
-	}
-
-	// Press Enter to confirm the search
-	l.terminal.ptyMgr.Write([]byte("\r"))
 }
 
 // Close closes the modal without stopping the terminal (for process exit).

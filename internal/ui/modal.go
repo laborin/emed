@@ -2,8 +2,11 @@
 package ui
 
 import (
+	"strings"
+
 	"github.com/gdamore/tcell/v2"
 	"github.com/laborin/emed/internal/theme"
+	"github.com/mattn/go-runewidth"
 	"github.com/rivo/tview"
 )
 
@@ -796,4 +799,52 @@ func ShowAlertModal(app *tview.Application, title, message string) {
 
 	modal.Show()
 	app.SetFocus(messageView)
+}
+
+// ShowErrorModal displays an error message with an OK button. The dialog
+// grows with the message, so long paths do not hide the reason.
+func ShowErrorModal(app *tview.Application, title, message string) {
+	const width, textWidth = 64, 62
+
+	lines := 0
+	for _, line := range strings.Split(message, "\n") {
+		lines += 1 + runewidth.StringWidth(line)/(textWidth-10)
+	}
+
+	config := EmModalConfig{
+		UseFixedSize:    true,
+		FixedWidth:      width,
+		FixedHeight:     max(lines+6, 10),
+		BackgroundColor: theme.Current.ModalBg,
+		BorderColor:     theme.Current.Border,
+		TitleColor:      theme.Current.Title,
+		Title:           " " + title + " ",
+		TitleAlign:      tview.AlignCenter,
+	}
+
+	modal, content := NewConfiguredModal(app, config, true)
+	modal.SetPreviousRoot(GetMainAppRoot())
+
+	messageView := tview.NewTextView().
+		SetText(message).
+		SetTextAlign(tview.AlignCenter).
+		SetWordWrap(true)
+
+	okBtn := tview.NewButton("OK").SetSelectedFunc(modal.Close)
+	okBtn.SetStyle(tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(theme.Current.ModalBg))
+	okBtn.SetActivatedStyle(tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorWhite))
+
+	buttonsFlex := tview.NewFlex().
+		AddItem(nil, 0, 1, false).
+		AddItem(okBtn, 8, 0, true).
+		AddItem(nil, 0, 1, false)
+
+	content.
+		AddItem(nil, 1, 0, false).
+		AddItem(messageView, 0, 1, false).
+		AddItem(buttonsFlex, 1, 0, true).
+		AddItem(nil, 1, 0, false)
+
+	modal.Show()
+	app.SetFocus(okBtn)
 }
