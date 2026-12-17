@@ -78,26 +78,7 @@ func TestHangupCleansUp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(os.Args[0])
-	cmd.Dir = projectDir
-	cmd.Env = append(os.Environ(),
-		helperEnv+"=1",
-		"HOME="+home,
-		"TERM=xterm-256color",
-		"SHELL=/bin/sh",
-	)
-	ptm, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 40, Cols: 120})
-	if err != nil {
-		t.Fatalf("start emed: %v", err)
-	}
-	go drain(ptm)
-
-	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
-	t.Cleanup(func() {
-		_ = cmd.Process.Kill()
-		_ = ptm.Close()
-	})
+	ptm, exited := startEmed(t, home, projectDir)
 
 	lockDir := filepath.Join(home, ".claude", "ide")
 	waitFor(t, "Claude lock file", func() bool { return len(lockFiles(t, lockDir)) == 1 })
@@ -134,6 +115,40 @@ func TestHangupCleansUp(t *testing.T) {
 	if _, err := os.Stat(sessionPath); err != nil {
 		t.Errorf("session not saved on hangup: %v", err)
 	}
+}
+
+// startEmed runs emed in a pseudo-terminal. The channel gets the result of
+// the process when it exits.
+func startEmed(t *testing.T, home, projectDir string) (*os.File, <-chan error) {
+	t.Helper()
+	ptm, _, exited := startEmedProcess(t, home, projectDir)
+	return ptm, exited
+}
+
+func startEmedProcess(t *testing.T, home, projectDir string) (*os.File, *os.Process, <-chan error) {
+	t.Helper()
+
+	cmd := exec.Command(os.Args[0])
+	cmd.Dir = projectDir
+	cmd.Env = append(os.Environ(),
+		helperEnv+"=1",
+		"HOME="+home,
+		"TERM=xterm-256color",
+		"SHELL=/bin/sh",
+	)
+	ptm, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 40, Cols: 120})
+	if err != nil {
+		t.Fatalf("start emed: %v", err)
+	}
+	go drain(ptm)
+
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = ptm.Close()
+	})
+	return ptm, cmd.Process, exited
 }
 
 func drain(f *os.File) {

@@ -110,6 +110,9 @@ type Layout struct {
 	singleFileMode    bool
 	startupFile       string
 	singleFileWatcher *SingleFileWatcher
+
+	// Copies of unsaved documents, nil when they can not be stored
+	recovery *documentRecovery
 }
 
 type LayoutOptions struct {
@@ -155,6 +158,7 @@ func NewLayout(app *tview.Application, opts LayoutOptions) *Layout {
 
 func (l *Layout) initialize() {
 	l.editor.SetApp(l.app)
+	l.setupRecovery()
 	SetOnModalClosed(func() {
 		// Deferred to the next event loop tick: modal chains (like the
 		// repo selector that opens lazygit right after closing) must
@@ -329,6 +333,7 @@ func (l *Layout) initialize() {
 			} else {
 				l.focusFileManager()
 			}
+			l.offerRecovery()
 		})
 	}()
 
@@ -336,7 +341,7 @@ func (l *Layout) initialize() {
 		time.Sleep(100 * time.Millisecond)
 		l.app.QueueUpdateDraw(func() {
 			if l.launchClaudeOnStart {
-				l.LaunchClaude()
+				l.afterRecovery(l.LaunchClaude)
 			}
 		})
 	}()
@@ -363,6 +368,7 @@ func (l *Layout) initializeSingleFileMode() {
 		time.Sleep(10 * time.Millisecond)
 		l.app.QueueUpdateDraw(func() {
 			l.focusEditor()
+			l.offerRecovery()
 		})
 	}()
 }
@@ -1349,6 +1355,7 @@ func (l *Layout) tryQuit() {
 
 		ShowConfirmModal(l.app, "Confirm Quit", message,
 			func() {
+				l.discardRecovery()
 				l.app.Stop()
 			},
 			func() {
@@ -1797,12 +1804,20 @@ func (l *Layout) launchStarter(s project.Starter) {
 	}()
 }
 
-// Stop shuts down the layout and cleans up resources.
-// Stop saves the session and releases every resource the layout owns: the
-// Claude lock file and server, terminal processes, watchers and tickers.
+// Stop saves the session and the unsaved documents, and releases every
+// resource the layout owns: the Claude lock file and server, terminal
+// processes, watchers and tickers. Call it when the UI loop is not running.
 // It is safe to call more than once; only the first call does the work, so
-// the signal handler and the normal exit path can both call it.
+// the signal handler and the normal exit path can both stop the layout.
 func (l *Layout) Stop() {
+	l.closeRecovery()
+	l.stopOnce.Do(l.stop)
+}
+
+// StopOnSignal does the same as Stop from outside of the UI goroutine, while
+// the UI loop can still be running.
+func (l *Layout) StopOnSignal() {
+	l.closeRecoveryFromSignal()
 	l.stopOnce.Do(l.stop)
 }
 
@@ -1832,7 +1847,7 @@ func (l *Layout) stop() {
 	}
 }
 
-// logUnsavedChanges records buffers that are lost because emed exits
+// logUnsavedChanges records the buffers that were not saved when emed exits
 // without a chance to ask, for example when the terminal hangs up.
 func (l *Layout) logUnsavedChanges() {
 	if l.editor == nil || !l.editor.HasUnsavedChanges() {

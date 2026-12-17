@@ -226,6 +226,28 @@ func (e *CodeEditor) SetContent(content string) {
 	}
 }
 
+// SetUnsavedContent replaces the content with text that is not on disk yet
+// and leaves the editor modified.
+func (e *CodeEditor) SetUnsavedContent(content string, row, col int) {
+	e.buffer.SetUnsavedContent(content)
+	e.selection.Clear()
+	e.invalidateWrapLayout()
+	e.SetCursor(row, col)
+	e.RequestCenterCursor()
+	e.updateHighlighter()
+	e.setModified(true)
+}
+
+// SetFilePath binds the editor to a file without reading it.
+func (e *CodeEditor) SetFilePath(path string) {
+	e.filePath = path
+	if e.highlighter != nil {
+		e.highlighter.Close()
+	}
+	e.highlighter = syntax.NewHighlighter(path)
+	e.updateHighlighter()
+}
+
 // SaveFile saves the editor content to a file
 func (e *CodeEditor) SaveFile(path string) error {
 	if path == "" {

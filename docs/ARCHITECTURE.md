@@ -26,11 +26,12 @@ Emed is a terminal code editor written in Go, with an IDE-like fixed layout: fil
 | `internal/git` | Git commands used by the UI (blame, repo detection). |
 | `internal/claude` | Claude Code IDE integration: websocket server, auth, lock files in `~/.claude/ide`, tool handlers (diffs, open files, selection). |
 | `internal/project` | Per-project state in `.emed/` (terminal starters, session restore). |
+| `internal/recovery` | Copies of unsaved documents in `~/.emed/swap`, with one locked directory per running emed. |
 | `internal/logging` | File logger. |
 | `internal/ui` | All tview widgets: `Layout` (root, focus, keybindings), editor + `codeeditor`, `htree` file tree, terminal tabs over vt10x, modals, diff view, search, lazygit, status bar. |
 | `internal/ui/components` | Reusable UI parts, like the base tab manager. |
 
-Dependency direction: `cmd` → `ui` → (`core`, `filemanager`, `terminal`, `git`, `claude`, `project`, `config`, `theme`). The non-UI packages must never import `ui` or tview (`theme` is the only exception, it maps roles to tcell/tview styles).
+Dependency direction: `cmd` → `ui` → (`core`, `filemanager`, `terminal`, `git`, `claude`, `project`, `recovery`, `config`, `theme`). The non-UI packages must never import `ui` or tview (`theme` is the only exception, it maps roles to tcell/tview styles).
 
 ## Main design decisions
 
@@ -40,7 +41,8 @@ Dependency direction: `cmd` → `ui` → (`core`, `filemanager`, `terminal`, `gi
 - **Buffer is the source of truth.** Soft line wrap is only a visual layer over real lines (cursor, mouse and scroll map through the wrap map), saved content is never changed by it.
 - **One diff viewer.** Claude diffs use the internal diff view. Diffs that arrive while another modal is open are queued and shown when the screen is free.
 - **Claude integration is local only.** The websocket server listens on `127.0.0.1`, checks the auth token before the upgrade, accepts several concurrent Claude sessions and removes stale lock files of dead emed processes.
-- **One shutdown path.** Quit, `SIGINT`, `SIGTERM` and `SIGHUP` (terminal or SSH session closed) all run `Layout.Stop`, which can be called more than once: it logs unsaved buffers, saves the session, removes the Claude lock file and stops the terminal shells. After `SIGHUP` the terminal is not restored, because it is gone; emed exits with code 129.
+- **One shutdown path.** Quit, `SIGINT`, `SIGTERM` and `SIGHUP` (terminal or SSH session closed) all run `Layout.Stop`, which can be called more than once: it copies unsaved buffers to disk, saves the session, removes the Claude lock file and stops the terminal shells. After `SIGHUP` the terminal is not restored, because it is gone; emed exits with code 129.
+- **Recovery copies.** Two seconds after an edit, every unsaved tab is copied to `~/.emed/swap/<instance>/`; the UI goroutine takes the content and a background goroutine writes it. Saving, closing the tab or quitting without saving removes the copy. Each instance holds a `flock` on its directory, so the next emed offers only copies of processes that are gone, even after `SIGKILL` or a power cut, and never the ones of another running emed. Signals ask the UI loop for a last copy and wait one second at most, because buffers belong to the UI goroutine. Old copies are deleted only after the recovered tabs have their own.
 - **Path safety.** File operations use explicit containment checks (`core/pathutil`), not string prefixes.
 - **External changes.** fsnotify events are debounced; clean tabs reload, dirty tabs enter a conflict flow, renames are followed by pairing inodes.
 - **Modal focus.** Custom modal primitives embed `tview.Flex` (not `tview.Box`) so tview focus chain can be walked; otherwise focus gets stuck in the first widget.
@@ -52,6 +54,7 @@ Dependency direction: `cmd` → `ui` → (`core`, `filemanager`, `terminal`, `gi
 | Path | Content |
 |---|---|
 | `~/.emed/config.json` | User config. |
+| `~/.emed/swap/` | Copies of unsaved documents, readable only by the user. |
 | `<project>/.emed/starters.json` | Terminal starters, can be committed. |
 | `<project>/.emed/session.json` | Open tabs, local, should be gitignored. |
 | `~/.claude/ide/<port>.lock` | Claude Code discovery lock, removed on exit. |

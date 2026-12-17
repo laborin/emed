@@ -3,6 +3,7 @@ package buffer
 
 import (
 	"bufio"
+	"bytes"
 	"os"
 	"regexp"
 	"strings"
@@ -140,6 +141,22 @@ func (b *TextBuffer) writeTo(writer *bufio.Writer) error {
 	}
 
 	return writer.Flush()
+}
+
+// FileContent returns the content exactly as SaveFile would write it.
+func (b *TextBuffer) FileContent() string {
+	var content bytes.Buffer
+	_ = b.writeTo(bufio.NewWriter(&content)) // a bytes.Buffer never fails
+	return content.String()
+}
+
+// SetUnsavedContent sets the buffer content from a string that is not on
+// disk. The buffer stays modified until it is saved, undo can not clean it.
+func (b *TextBuffer) SetUnsavedContent(content string) {
+	b.setContentInternal(content)
+	b.ClearUndoHistory()
+	b.savePointIdx = -1
+	b.modified = true
 }
 
 // SetContent sets the buffer content from a string.

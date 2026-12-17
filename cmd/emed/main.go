@@ -126,7 +126,7 @@ func main() {
 
 	go func() {
 		sig := <-sigChan
-		code := handleShutdownSignal(sig, layout.Stop, func() { restoreTerminalState(app) })
+		code := handleShutdownSignal(sig, layout.StopOnSignal, func() { restoreTerminalState(app) })
 		logger.Close()
 		os.Exit(code)
 	}()

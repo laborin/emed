@@ -36,6 +36,7 @@ The terminal emulator has probably been the most fun and the hardest part to imp
 - [x] Deeper Claude Code integration: diff approval modal, multiple sessions at the same time, session info on each diff.
 - [x] Terminal emulation hardening: wide chars (CJK/emoji), utf8 edge cases, clean scrollback history, system bell with blinking tab titles.
 - [x] Per project terminal starters (F12) and session restore of open editor tabs.
+- [x] Recovery of unsaved changes after a crash or a dropped connection.
 - [ ] Next steps are tracked as [GitHub issues](https://github.com/laborin/emed/issues), see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Screenshots
@@ -113,7 +114,17 @@ Every project can define "starters": named terminal commands you run often, like
 ## Project state
 When you open a project again, emed reopens the files you had open in the editor, including which one was active. This state is saved in `.emed/session.json`. Files outside the project root are not remembered, paths are stored relative to the root so the state survives when the project is moved or synced between machines. You probably want `.emed/session.json` in your `.gitignore` (keep `starters.json` if you want to share it).
 
-Both features only exist in project mode, single file mode does not create any `.emed` directory.
+Starters and project state only exist in project mode, single file mode does not create any `.emed` directory in your project.
+
+## Recover unsaved changes
+
+If emed closes before you save (a crash, a dropped SSH connection, a power cut), it asks what to do the next time you open the same project or file:
+
+- **Recover** opens the documents with their unsaved changes. Nothing is written to your files until you save. If a file changed on disk in the meantime, emed asks before replacing it.
+- **Later** (or Esc) keeps the changes and asks again the next time.
+- **Discard** deletes them.
+
+Untitled documents are included. The copies are made two seconds after an edit and live in `~/.emed/swap`, outside of your project and readable only by your user. They are removed when you save, close the tab or quit without saving.
 
 ## Key bindings
 ### Global
