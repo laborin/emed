@@ -10,13 +10,14 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/laborin/vt10x"
+	"github.com/mattn/go-runewidth"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/terminal/pty"
 	"github.com/laborin/emed/internal/terminal/scrollback"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/laborin/vt10x"
-	"github.com/mattn/go-runewidth"
-	"github.com/rivo/tview"
 )
 
 // TerminalMode represents the current terminal mode.
@@ -115,8 +116,8 @@ func NewVT10XTerminal(workingDir string) *VT10XTerminal {
 		done:      make(chan struct{}),
 		writeChan: make(chan []byte, 1000),
 	}
-	t.Box.Primitive = t
-	t.Box.SetBackgroundColor(theme.Current.AppBg)
+	t.Primitive = t
+	t.SetBackgroundColor(theme.Current.AppBg)
 	t.defaultFg = theme.Current.TermDefaultFg
 	t.defaultBg = theme.Current.TermDefaultBg
 
@@ -400,7 +401,7 @@ func (t *VT10XTerminal) bracketedPasteActive() bool {
 
 // Draw renders the terminal content to the screen.
 func (t *VT10XTerminal) Draw(screen tcell.Screen) {
-	t.Box.DrawForSubclass(screen, t)
+	t.DrawForSubclass(screen, t)
 
 	x, y, width, height := t.GetInnerRect()
 	if width <= 0 || height <= 0 {
@@ -890,7 +891,7 @@ func (t *VT10XTerminal) isInSelection(row, col int) bool {
 	if row < startRow || row > endRow {
 		return false
 	}
-	if row == startRow && row == endRow {
+	if startRow == endRow {
 		return col >= startCol && col <= endCol
 	}
 	if row == startRow {
@@ -1275,7 +1276,7 @@ func (t *VT10XTerminal) vt10xToTcellStyle(glyph vt10x.Glyph) tcell.Style {
 		style = style.Foreground(tcell.ColorBlack)
 	} else if fg == vt10x.DefaultCursor {
 		style = style.Foreground(tcell.ColorWhite)
-	} else if fg >= 0 && fg <= 7 {
+	} else if fg <= 7 {
 		// Standard colors
 		colors := []tcell.Color{
 			tcell.ColorBlack, tcell.ColorRed, tcell.ColorGreen, tcell.ColorYellow,
@@ -1312,7 +1313,7 @@ func (t *VT10XTerminal) vt10xToTcellStyle(glyph vt10x.Glyph) tcell.Style {
 		style = style.Background(tcell.ColorWhite)
 	} else if bg == vt10x.DefaultCursor {
 		style = style.Background(t.defaultBg)
-	} else if bg >= 0 && bg <= 7 {
+	} else if bg <= 7 {
 		colors := []tcell.Color{
 			tcell.ColorBlack, tcell.ColorRed, tcell.ColorGreen, tcell.ColorYellow,
 			tcell.ColorBlue, tcell.ColorPurple, tcell.ColorTeal, tcell.ColorWhite,

@@ -1,4 +1,4 @@
-.PHONY: all build build-all run install clean test test-race test-coverage bench fmt fmt-check vet lint lint-all vuln tidy-check ci deps deps-check dev help
+.PHONY: all build build-all run install clean test test-race test-coverage bench fmt fmt-check vet lint vuln tidy-check ci deps deps-check dev help
 
 BINARY_NAME := emed
 MAIN_PATH   := ./cmd/emed
@@ -15,9 +15,6 @@ GOVULNCHECK   := go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
 # Version comes from the nearest git tag (v0.5.0, v0.5.0-3-gabc123, ...), "dev" without tags
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -ldflags "-s -w -X github.com/laborin/emed/internal/config.version=$(VERSION)"
-
-# Lint only new code by default, the existing debt is tracked in issue #8
-LINT_BASE ?= origin/main
 
 all: build
 
@@ -76,12 +73,8 @@ fmt-check:
 vet:
 	go vet ./...
 
-## lint: run golangci-lint on the changes since LINT_BASE (origin/main)
+## lint: run golangci-lint on all the code
 lint:
-	$(GOLANGCI_LINT) run --new-from-merge-base=$(LINT_BASE) ./...
-
-## lint-all: run golangci-lint on all the code, including old issues
-lint-all:
 	$(GOLANGCI_LINT) run ./...
 
 ## vuln: check dependencies and stdlib for known vulnerabilities

@@ -8,8 +8,9 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 // EditorDialogManager manages editor-related dialogs and user interactions.

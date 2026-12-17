@@ -29,7 +29,7 @@ func newSearchToggles(bg tcell.Color) *searchToggles {
 	st := &searchToggles{
 		Flex: tview.NewFlex().SetDirection(tview.FlexColumn),
 	}
-	st.Flex.SetBackgroundColor(bg)
+	st.SetBackgroundColor(bg)
 
 	newView := func() *tview.TextView {
 		v := tview.NewTextView().SetDynamicColors(true).SetTextAlign(tview.AlignCenter)

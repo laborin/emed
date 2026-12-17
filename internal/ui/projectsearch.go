@@ -17,9 +17,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/mattn/go-runewidth"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 // SearchResult represents a single search match in a file
@@ -977,11 +978,8 @@ func (m *ProjectSearchModal) performReplaceAll() {
 			if err != nil {
 				errorCount++
 			} else {
+				// Open tabs without changes are reloaded by the file watcher
 				filesystemReplacements += count
-
-				if tab, isOpen := openFiles[filePath]; isOpen && !tab.IsModified() {
-
-				}
 			}
 		}
 	}

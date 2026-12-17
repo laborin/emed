@@ -12,11 +12,12 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/config"
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
 	"github.com/laborin/emed/internal/ui"
-	"github.com/rivo/tview"
 )
 
 func main() {

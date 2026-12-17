@@ -13,10 +13,11 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/config"
 	"github.com/laborin/emed/internal/git"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // StatusBar displays project information, git status, and application info.

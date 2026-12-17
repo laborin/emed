@@ -5,9 +5,10 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/project"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // startersModalDeps carries what the starters modal needs from the layout.

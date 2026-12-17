@@ -278,7 +278,7 @@ func isWaylandSession() bool {
 }
 
 func normalizeLineEndings(text string) string {
-	if strings.IndexAny(text, "\r\u0085\u2028\u2029\f\v") < 0 {
+	if !strings.ContainsAny(text, "\r\u0085\u2028\u2029\f\v") {
 		return text
 	}
 

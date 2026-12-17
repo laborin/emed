@@ -5,8 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/laborin/emed/internal/project"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/project"
 )
 
 func newSessionTestLayout(t *testing.T, root string) *Layout {

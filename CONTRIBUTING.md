@@ -60,7 +60,7 @@ Release notes are generated from these titles, so write them for the users.
 
 ## Linting
 
-`make lint` runs golangci-lint (config in `.golangci.yml`) **only on code changed since `origin/main`**. The old code still have issues (see `make lint-all`), cleaning them is tracked in issue #8. Rule: new or modified code must not add new issues.
+`make lint` runs golangci-lint (config in `.golangci.yml`) on all the code, and CI fails on any issue. Careful with `--fix`: review its changes, some of them can change what the code does.
 
 ## Tests
 

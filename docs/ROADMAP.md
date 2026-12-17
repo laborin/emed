@@ -4,7 +4,7 @@ Planned work lives in [GitHub issues](https://github.com/laborin/emed/issues), n
 
 | Label | Meaning | Examples |
 |---|---|---|
-| [`priority: P1`](https://github.com/laborin/emed/labels/priority%3A%20P1) | Fix first: bugs, data loss, robustness | save errors ignored, SIGHUP cleanup, lint debt |
+| [`priority: P1`](https://github.com/laborin/emed/labels/priority%3A%20P1) | Fix first: bugs, data loss, robustness | save errors ignored, SIGHUP cleanup |
 | [`priority: P2`](https://github.com/laborin/emed/labels/priority%3A%20P2) | Technical debt, tests, refactors | tcell migration, command registry, golden tests |
 | [`priority: P3`](https://github.com/laborin/emed/labels/priority%3A%20P3) | New features | swap files, fuzzy finder, command palette |
 

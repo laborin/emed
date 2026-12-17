@@ -3,13 +3,14 @@ package logging
 
 import (
 	"fmt"
-	"github.com/laborin/emed/internal/config"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/laborin/emed/internal/config"
 )
 
 // LogLevel represents the severity level for log messages.

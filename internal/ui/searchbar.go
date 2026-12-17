@@ -4,8 +4,9 @@ import (
 	"fmt"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 // searchBarHeight is the total height of the bar including its border.
@@ -39,12 +40,12 @@ func NewSearchBar() *SearchBar {
 	}
 
 	bg := theme.Current.AppBg
-	sb.Flex.SetBackgroundColor(bg)
-	sb.Flex.SetBorder(true)
-	sb.Flex.SetBorderColor(theme.Current.Border)
-	sb.Flex.SetTitle(" Find & Replace ")
-	sb.Flex.SetTitleColor(theme.Current.Title)
-	sb.Flex.SetTitleAlign(tview.AlignLeft)
+	sb.SetBackgroundColor(bg)
+	sb.SetBorder(true)
+	sb.SetBorderColor(theme.Current.Border)
+	sb.SetTitle(" Find & Replace ")
+	sb.SetTitleColor(theme.Current.Title)
+	sb.SetTitleAlign(tview.AlignLeft)
 
 	newInput := func(label string) *tview.InputField {
 		input := tview.NewInputField().
