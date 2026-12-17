@@ -6,8 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 // Tab represents the minimal contract needed by BaseTabManager.

@@ -611,9 +611,10 @@ func (b *TextBuffer) pushOp(op EditOp) {
 		last := &b.undoStack[len(b.undoStack)-1]
 		if b.canCoalesce(last, &op) {
 			// Coalesce: extend the previous operation
-			if op.Type == OpInsert {
+			switch op.Type {
+			case OpInsert:
 				last.Text += op.Text
-			} else if op.Type == OpDelete {
+			case OpDelete:
 				// Prepend for backspace (deleting backwards)
 				last.Text = op.Text + last.Text
 				last.Col = op.Col

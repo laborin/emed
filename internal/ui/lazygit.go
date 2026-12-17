@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/laborin/vt10x"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/git"
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/terminal/pty"
 	"github.com/laborin/emed/internal/terminal/scrollback"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/laborin/vt10x"
-	"github.com/rivo/tview"
 )
 
 // LazygitModal wraps a terminal running lazygit in a modal dialog.
@@ -40,7 +41,7 @@ func NewLazygitModal(app *tview.Application, repoPath string, commitHash string)
 		done:      make(chan struct{}),
 		writeChan: make(chan []byte, 1000),
 	}
-	term.Box.Primitive = term
+	term.Primitive = term
 	term.SetDefaultColors(tcell.ColorLightGray, theme.Current.ModalBg)
 
 	term.vt = vt10x.New(vt10x.WithSize(term.cols, term.rows))

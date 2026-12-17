@@ -128,7 +128,7 @@ func (s *Selection) IsPositionSelected(row, col int) bool {
 		return false
 	}
 
-	if row == startRow && row == endRow {
+	if startRow == endRow {
 		return col >= startCol && col < endCol
 	}
 

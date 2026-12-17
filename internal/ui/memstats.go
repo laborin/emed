@@ -15,8 +15,9 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 type memStatsModal struct {

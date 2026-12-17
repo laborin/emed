@@ -11,10 +11,11 @@ import (
 	"unicode"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/config"
 	"github.com/laborin/emed/internal/filemanager"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // HTreeNode represents a node in the hierarchical tree structure.
@@ -246,8 +247,8 @@ func NewHTree() *HTree {
 		typeAhead:         filemanager.NewTypeAheadBuffer(500 * time.Millisecond),
 		visibleNodesDirty: true,
 	}
-	t.Box.Primitive = t
-	t.Box.SetBackgroundColor(theme.Current.AppBg)
+	t.Primitive = t
+	t.SetBackgroundColor(theme.Current.AppBg)
 	return t
 }
 
@@ -310,7 +311,7 @@ func (t *HTree) addVisibleNode(node *HTreeNode, depth int, ancestorIsLast []bool
 
 // Draw renders the tree to the screen.
 func (t *HTree) Draw(screen tcell.Screen) {
-	t.Box.DrawForSubclass(screen, t)
+	t.DrawForSubclass(screen, t)
 
 	x, y, width, height := t.GetInnerRect()
 	if width <= 0 || height <= 0 {
@@ -503,7 +504,6 @@ func (t *HTree) Draw(screen tcell.Screen) {
 				screen.SetContent(x+drawX, y+i, ' ', nil, tcell.StyleDefault.Foreground(fgColor).Background(bgColor))
 				drawX++
 			}
-			visualPos++
 
 			prefixWidth := indent*2 + 1 + 2 + 1
 			availableForName := width - (prefixWidth - t.scrollX)
@@ -616,7 +616,7 @@ func (t *HTree) InputHandler() func(event *tcell.EventKey, setFocus func(p tview
 			if t.selected.IsDir && t.selected.IsExpanded {
 				t.selected.IsExpanded = false
 				t.visibleNodesDirty = true
-			} else if t.selected.Parent != nil && !(t.hideRoot && t.selected.Parent == t.root) {
+			} else if t.selected.Parent != nil && (!t.hideRoot || t.selected.Parent != t.root) {
 				t.selected = t.selected.Parent
 			}
 		case tcell.KeyEnter:

@@ -3,6 +3,11 @@ version: "2"
 run:
   timeout: 5m
 
+issues:
+  # Report everything, by default repeated issues are hidden
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
 linters:
   default: standard
   enable:
@@ -17,6 +22,9 @@ linters:
     gocritic:
       disabled-checks:
         - ifElseChain
+    misspell:
+      ignore-rules:
+        - definitivo # Spanish word in the splash screen
     revive:
       rules:
         - name: exported

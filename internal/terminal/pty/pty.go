@@ -81,8 +81,9 @@ func (p *PTYManager) Start(cols, rows int) error {
 	}
 	p.cmd.Dir = cwd
 
-	p.cmd.Env = append(filtered, "TERM=xterm-256color")
-	p.cmd.Env = append(p.cmd.Env, p.extraEnv...)
+	filtered = append(filtered, "TERM=xterm-256color")
+	filtered = append(filtered, p.extraEnv...)
+	p.cmd.Env = filtered
 
 	ptm, err := pty.StartWithSize(p.cmd, &pty.Winsize{
 		Rows: uint16(rows),

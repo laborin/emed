@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+
 	"github.com/laborin/emed/internal/config"
 	"github.com/laborin/emed/internal/core/pathutil"
 	"github.com/laborin/emed/internal/logging"
@@ -36,7 +37,6 @@ type FileChange struct {
 type FileWatcher struct {
 	rootPath   string
 	watcher    *fsnotify.Watcher
-	mu         sync.RWMutex
 	onChange   func([]FileChange)
 	stopChan   chan bool
 	isWatching bool

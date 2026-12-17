@@ -5,15 +5,15 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/mattn/go-runewidth"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 var (
 	mainAppRoot   tview.Primitive
 	modalIsOpen   bool
-	previousFocus tview.Primitive
 	onModalClosed func()
 )
 
@@ -58,7 +58,7 @@ func NewEmModal(app *tview.Application, content tview.Primitive, cancellable boo
 		content:     content,
 		cancellable: cancellable,
 	}
-	m.Flex.AddItem(content, 0, 1, true)
+	m.AddItem(content, 0, 1, true)
 
 	return m
 }
@@ -84,7 +84,6 @@ func (m *EmModal) SetOnClose(handler func()) *EmModal {
 // Show displays the modal dialog.
 func (m *EmModal) Show() {
 	m.savedFocus = m.app.GetFocus()
-	previousFocus = m.savedFocus
 
 	modalIsOpen = true
 
@@ -191,7 +190,6 @@ func (w *modalWrapper) SetPreviousRoot(root tview.Primitive) {
 
 func (w *modalWrapper) Show() {
 	w.modal.savedFocus = w.modal.app.GetFocus()
-	previousFocus = w.modal.savedFocus
 
 	modalIsOpen = true
 
@@ -331,7 +329,7 @@ func NewConfiguredModal(app *tview.Application, config EmModalConfig, cancellabl
 			background: backgroundBox,
 			content:    contentFlex,
 		}
-		bg.Flex.AddItem(contentFlex, 0, 1, true)
+		bg.AddItem(contentFlex, 0, 1, true)
 		modalContent = bg
 	}
 
@@ -344,7 +342,7 @@ func NewConfiguredModal(app *tview.Application, config EmModalConfig, cancellabl
 		modal:  modal,
 		config: config,
 	}
-	wrapper.Flex.AddItem(modal, 0, 1, true)
+	wrapper.AddItem(modal, 0, 1, true)
 
 	return wrapper, contentFlex
 }
@@ -494,37 +492,6 @@ func IsModalOpen() bool {
 	return modalIsOpen
 }
 
-type solidBackground struct {
-	*tview.Box
-	content tview.Primitive
-}
-
-func (s *solidBackground) Draw(screen tcell.Screen) {
-	s.Box.DrawForSubclass(screen, s)
-
-	x, y, width, height := s.GetInnerRect()
-
-	s.content.SetRect(x, y, width, height)
-	s.content.Draw(screen)
-}
-
-func (s *solidBackground) Focus(delegate func(p tview.Primitive)) {
-	delegate(s.content)
-}
-
-func (s *solidBackground) HasFocus() bool {
-	return s.content.HasFocus()
-}
-
-func (s *solidBackground) InputHandler() func(event *tcell.EventKey, setFocus func(p tview.Primitive)) {
-	return s.content.InputHandler()
-}
-
-// MouseHandler returns the content's mouse handler
-func (s *solidBackground) MouseHandler() func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(p tview.Primitive)) (consumed bool, capture tview.Primitive) {
-	return s.content.MouseHandler()
-}
-
 // ShowConfirmModal displays a confirmation dialog with Yes/No buttons.
 // ShowConfirmModal displays a confirmation dialog with Yes/No buttons.
 func ShowConfirmModal(app *tview.Application, title, message string, onConfirm, onCancel func()) {
@@ -652,11 +619,11 @@ func (b *backgroundWithContent) Draw(screen tcell.Screen) {
 }
 
 func (b *backgroundWithContent) GetRect() (int, int, int, int) {
-	return b.Flex.Box.GetRect()
+	return b.Flex.GetRect()
 }
 
 func (b *backgroundWithContent) SetRect(x, y, width, height int) {
-	b.Flex.Box.SetRect(x, y, width, height)
+	b.Flex.SetRect(x, y, width, height)
 	// Also set the background box rect to match
 	if b.background != nil {
 		b.background.SetRect(x, y, width, height)

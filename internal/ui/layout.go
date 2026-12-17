@@ -9,13 +9,14 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/claude"
 	"github.com/laborin/emed/internal/core/pathutil"
 	"github.com/laborin/emed/internal/git"
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/project"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // MouseFocusDetector wraps a primitive to detect mouse focus changes.
@@ -593,10 +594,10 @@ func (l *Layout) getHelpText() string {
   Ctrl+Q         Quit
 
 [blue]FILE MANAGEMENT:[-]
-When the file manager has focus, you can manage your files easily. Use arrow keys to navegate through your project tree. Press Ctrl+N to create new files right were you need them. Copy files with Ctrl+C, then move to another folder and paste with Ctrl+V. Delete unwanted files with Ctrl+D - but be carefull, there's no undo for this! Rename files with Ctrl+R and use Ctrl+X to cut (move) files in combination with Ctrl+V. Type to highlight the file that matches your input.
+When the file manager has focus, you can manage your files easily. Use arrow keys to navigate through your project tree. Press Ctrl+N to create new files right where you need them. Copy files with Ctrl+C, then move to another folder and paste with Ctrl+V. Delete unwanted files with Ctrl+D - but be careful, there's no undo for this! Rename files with Ctrl+R and use Ctrl+X to cut (move) files in combination with Ctrl+V. Type to highlight the file that matches your input.
 
 [blue]TERMINAL PASSTHROUGH MODE:[-]
-The terminal has two modes. Normal mode lets you use keyboard shortcuts normaly. But sometimes you need to send special keys directly to the terminal program (like when using vim or other CLI tools). Press Alt+T to toggle passthrough mode. In this mode, all keystrokes go straight to the terminal - only Alt+T works to switch back. The terminal tab title shows when passthru mode is active for that particular tab with an asterisk.
+The terminal has two modes. Normal mode lets you use keyboard shortcuts normally. But sometimes you need to send special keys directly to the terminal program (like when using vim or other CLI tools). Press Alt+T to toggle passthrough mode. In this mode, all keystrokes go straight to the terminal - only Alt+T works to switch back. The terminal tab title shows when passthru mode is active for that particular tab with an asterisk.
 
 [::d]Press ESC or click outside to close[-::-]`
 }
@@ -683,22 +684,24 @@ func (l *Layout) handleMainModeFunctionKeys(event *tcell.EventKey) (*tcell.Event
 		l.cyclePanelFocus()
 		return nil, true
 	case tcell.KeyF3:
-		if l.focusedPanel == 1 {
+		switch l.focusedPanel {
+		case 1:
 			if l.editor.IsSearchBarActive() {
 				return event, false
 			}
 			l.editor.PreviousTab()
-		} else if l.focusedPanel == 2 {
+		case 2:
 			l.terminal.PreviousTab()
 		}
 		return nil, true
 	case tcell.KeyF4:
-		if l.focusedPanel == 1 {
+		switch l.focusedPanel {
+		case 1:
 			if l.editor.IsSearchBarActive() {
 				return event, false
 			}
 			l.editor.NextTab()
-		} else if l.focusedPanel == 2 {
+		case 2:
 			l.terminal.NextTab()
 		}
 		return nil, true
@@ -789,17 +792,19 @@ func (l *Layout) handleMainModeTabNavigationShortcut(event *tcell.EventKey) (*tc
 	}
 
 	if event.Key() == tcell.KeyLeft {
-		if l.focusedPanel == 1 {
+		switch l.focusedPanel {
+		case 1:
 			l.editor.PreviousTab()
-		} else if l.focusedPanel == 2 {
+		case 2:
 			l.terminal.PreviousTab()
 		}
 		return nil, true
 	}
 
-	if l.focusedPanel == 1 {
+	switch l.focusedPanel {
+	case 1:
 		l.editor.NextTab()
-	} else if l.focusedPanel == 2 {
+	case 2:
 		l.terminal.NextTab()
 	}
 	return nil, true
@@ -836,9 +841,10 @@ func (l *Layout) handleMainModeCtrlShortcuts(event *tcell.EventKey) (*tcell.Even
 		}
 		return nil, true
 	case tcell.KeyCtrlF:
-		if l.focusedPanel == 0 {
+		switch l.focusedPanel {
+		case 0:
 			l.showProjectSearch()
-		} else if l.focusedPanel == 1 {
+		case 1:
 			l.editor.ShowSearch()
 		}
 		return nil, true
@@ -848,9 +854,10 @@ func (l *Layout) handleMainModeCtrlShortcuts(event *tcell.EventKey) (*tcell.Even
 		}
 		return nil, true
 	case tcell.KeyCtrlW:
-		if l.focusedPanel == 1 {
+		switch l.focusedPanel {
+		case 1:
 			l.editor.CloseCurrentTab()
-		} else if l.focusedPanel == 2 {
+		case 2:
 			l.terminal.CloseCurrentTab()
 		}
 		return nil, true

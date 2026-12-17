@@ -12,6 +12,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/mattn/go-runewidth"
 
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/core/buffer"
 	"github.com/laborin/emed/internal/core/clipboard"
 	"github.com/laborin/emed/internal/core/selection"
@@ -19,7 +21,6 @@ import (
 	"github.com/laborin/emed/internal/git"
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // SearchOptions contains options for search operations.
@@ -174,7 +175,7 @@ func NewCodeEditor() *CodeEditor {
 		lineWrapEnabled:  defaultLineWrapEnabled,
 		wrapDirty:        true,
 	}
-	e.Box.Primitive = e
+	e.Primitive = e
 	return e
 }
 
@@ -282,7 +283,7 @@ func (e *CodeEditor) SaveFile(path string) error {
 // Draw draws the editor
 // Draw renders the code editor to the screen.
 func (e *CodeEditor) Draw(screen tcell.Screen) {
-	e.Box.DrawForSubclass(screen, e)
+	e.DrawForSubclass(screen, e)
 	x, y, width, height := e.GetInnerRect()
 
 	style := tcell.StyleDefault.Background(theme.Current.AppBg)
@@ -370,14 +371,12 @@ func (e *CodeEditor) Draw(screen tcell.Screen) {
 					screen.ShowCursor(cursorX, cursorY)
 				}
 			}
-		} else {
-			if e.cursorRow >= e.offsetRow && e.cursorRow < e.offsetRow+height {
-				cursorX := x + lineNumWidth + e.getVisualColumn(e.cursorRow, e.cursorCol) - e.offsetCol
-				cursorY := y + e.cursorRow - e.offsetRow
+		} else if e.cursorRow >= e.offsetRow && e.cursorRow < e.offsetRow+height {
+			cursorX := x + lineNumWidth + e.getVisualColumn(e.cursorRow, e.cursorCol) - e.offsetCol
+			cursorY := y + e.cursorRow - e.offsetRow
 
-				if cursorX >= x+lineNumWidth && cursorX < x+width-1 {
-					screen.ShowCursor(cursorX, cursorY)
-				}
+			if cursorX >= x+lineNumWidth && cursorX < x+width-1 {
+				screen.ShowCursor(cursorX, cursorY)
 			}
 		}
 	} else {
@@ -410,7 +409,7 @@ func (e *CodeEditor) drawLine(screen tcell.Screen, lineNum int, x, y, maxWidth i
 
 	ghostText, ghostCol, ghostStyle := e.getGhostTextForLine(lineNum)
 
-	runes := []rune(line)
+	runes := line
 	for i := 0; i < len(runes); i++ {
 		ch := runes[i]
 		style := getStyleForColumn(realCol)
@@ -844,20 +843,20 @@ func (e *CodeEditor) InputHandler() func(event *tcell.EventKey, setFocus func(p 
 			r := event.Rune()
 
 			if modifiers&(tcell.ModCtrl|tcell.ModMeta) != 0 {
-				switch {
-				case r == 3 || r == 'c' || r == 'C': // Ctrl+C
+				switch r {
+				case 3, 'c', 'C': // Ctrl+C
 					e.copySelection()
 					return
-				case r == 22 || r == 'v' || r == 'V': // Ctrl+V
+				case 22, 'v', 'V': // Ctrl+V
 					e.pasteText()
 					return
-				case r == 24 || r == 'x' || r == 'X': // Ctrl+X
+				case 24, 'x', 'X': // Ctrl+X
 					if e.selection.IsActive() {
 						e.copySelection()
 						e.deleteSelection()
 					}
 					return
-				case r == 1 || r == 'a' || r == 'A': // Ctrl+A
+				case 1, 'a', 'A': // Ctrl+A
 					e.selectAll()
 					return
 				}
@@ -1203,7 +1202,7 @@ func (e *CodeEditor) scrollRight(cols int) {
 	maxVisualLength := 0
 	lines := e.buffer.GetLines()
 	for i, line := range lines {
-		visualLength := e.getVisualColumn(i, len([]rune(line)))
+		visualLength := e.getVisualColumn(i, len(line))
 		if visualLength > maxVisualLength {
 			maxVisualLength = visualLength
 		}
@@ -1220,7 +1219,7 @@ func (e *CodeEditor) scrollRight(cols int) {
 
 func (e *CodeEditor) getVisualColumn(row, col int) int {
 	line := e.buffer.GetLine(row)
-	runes := []rune(line)
+	runes := line
 	visualCol := 0
 	tabSize := e.buffer.GetTabSize()
 
@@ -1247,7 +1246,7 @@ func (e *CodeEditor) getVisualColumn(row, col int) int {
 
 func (e *CodeEditor) getRealColumn(row, targetVisualCol int) int {
 	line := e.buffer.GetLine(row)
-	runes := []rune(line)
+	runes := line
 	visualCol := 0
 	realCol := 0
 	tabSize := e.buffer.GetTabSize()
@@ -1412,11 +1411,12 @@ func (e *CodeEditor) ctrlLeft() {
 		}
 	}
 
-	if e.cursorCol == 0 {
+	switch e.cursorCol {
+	case 0:
 		e.cursorCol = firstNonSpace
-	} else if e.cursorCol == firstNonSpace {
+	case firstNonSpace:
 		e.cursorCol = 0
-	} else {
+	default:
 		e.cursorCol = firstNonSpace
 	}
 
@@ -1561,7 +1561,7 @@ func (e *CodeEditor) wordLeft() {
 
 	for {
 		line := e.buffer.GetLine(row)
-		runes := []rune(line)
+		runes := line
 		if col > len(runes) {
 			col = len(runes)
 		}
@@ -1607,7 +1607,7 @@ func (e *CodeEditor) wordRight() {
 
 	for {
 		line := e.buffer.GetLine(row)
-		runes := []rune(line)
+		runes := line
 		if col > len(runes) {
 			col = len(runes)
 		}
@@ -1635,7 +1635,7 @@ func (e *CodeEditor) wordRight() {
 			row++
 			col = 0
 			line = e.buffer.GetLine(row)
-			runes = []rune(line)
+			runes = line
 		}
 	}
 
@@ -2167,10 +2167,6 @@ func (e *CodeEditor) getGhostTextForLine(row int) (ghostText string, col int, st
 // Search performs a search in the editor content.
 func (e *CodeEditor) Search(text string, caseSensitive, wholeWord, useRegex bool) []buffer.SearchMatch {
 	lines := e.buffer.GetLines()
-	runeLines := make([][]rune, len(lines))
-	for i, line := range lines {
-		runeLines[i] = []rune(line)
-	}
 
 	options := SearchOptions{
 		CaseSensitive: caseSensitive,
@@ -2178,7 +2174,7 @@ func (e *CodeEditor) Search(text string, caseSensitive, wholeWord, useRegex bool
 		UseRegex:      useRegex,
 	}
 
-	matches := performTextSearch(runeLines, text, options)
+	matches := performTextSearch(lines, text, options)
 
 	bufferMatches := make([]buffer.SearchMatch, len(matches))
 	for i, match := range matches {
@@ -2239,7 +2235,7 @@ func (e *CodeEditor) SetCursor(row, col int) {
 		col = 0
 	}
 	if row >= 0 && row < len(lines) {
-		lineLen := len([]rune(lines[row]))
+		lineLen := len(lines[row])
 		if col > lineLen {
 			col = lineLen
 		}
@@ -2322,7 +2318,7 @@ func (e *CodeEditor) updateBracketMatch() {
 	e.bracketCloseCol = -1
 
 	line := e.buffer.GetLine(e.cursorRow)
-	runes := []rune(line)
+	runes := line
 
 	// First check if cursor is directly on a bracket
 	if e.cursorCol < len(runes) {
@@ -2384,7 +2380,7 @@ func (e *CodeEditor) findEnclosingOpenBracket() (row, col int, bracket rune) {
 	depth := make(map[rune]int)
 
 	for row >= 0 && linesSearched < maxBracketSearchLines {
-		line := []rune(lines[row])
+		line := lines[row]
 
 		for col >= 0 {
 			ch := line[col]
@@ -2410,7 +2406,7 @@ func (e *CodeEditor) findEnclosingOpenBracket() (row, col int, bracket rune) {
 		row--
 		linesSearched++
 		if row >= 0 {
-			col = len([]rune(lines[row])) - 1
+			col = len(lines[row]) - 1
 		}
 	}
 
@@ -2429,7 +2425,7 @@ func (e *CodeEditor) findMatchingBracket(startRow, startCol int, currentBracket,
 	linesSearched := 0
 
 	for row >= 0 && row < len(lines) && linesSearched < maxBracketSearchLines {
-		line := []rune(lines[row])
+		line := lines[row]
 
 		if direction > 0 {
 			col++
@@ -2439,9 +2435,10 @@ func (e *CodeEditor) findMatchingBracket(startRow, startCol int, currentBracket,
 
 		for col >= 0 && col < len(line) {
 			ch := line[col]
-			if ch == currentBracket {
+			switch ch {
+			case currentBracket:
 				depth++
-			} else if ch == targetBracket {
+			case targetBracket:
 				depth--
 				if depth == 0 {
 					return row, col
@@ -2461,7 +2458,7 @@ func (e *CodeEditor) findMatchingBracket(startRow, startCol int, currentBracket,
 			if direction > 0 {
 				col = 0
 			} else {
-				col = len([]rune(lines[row])) - 1
+				col = len(lines[row]) - 1
 			}
 		}
 	}
@@ -2489,7 +2486,7 @@ func (e *CodeEditor) updateWordOccurrences() {
 
 	for row := startLine; row <= endLine; row++ {
 		line := lines[row]
-		runes := []rune(line)
+		runes := line
 		wordRunes := []rune(word)
 
 		for col := 0; col <= len(runes)-len(wordRunes); col++ {
@@ -2553,7 +2550,7 @@ func (e *CodeEditor) selectWordUnderCursor() {
 // getWordUnderCursor returns the word at the cursor position.
 func (e *CodeEditor) getWordUnderCursor() string {
 	line := e.buffer.GetLine(e.cursorRow)
-	runes := []rune(line)
+	runes := line
 
 	if len(runes) == 0 {
 		return ""
@@ -2670,12 +2667,13 @@ func (e *CodeEditor) getLineIndent(line []rune) int {
 	indent := 0
 	tabSize := e.buffer.GetTabSize()
 	for _, ch := range line {
-		if ch == ' ' {
+		switch ch {
+		case ' ':
 			indent++
-		} else if ch == '\t' {
+		case '\t':
 			indent = ((indent / tabSize) + 1) * tabSize
-		} else {
-			break
+		default:
+			return indent
 		}
 	}
 

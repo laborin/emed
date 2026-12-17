@@ -4,8 +4,9 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/project"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/project"
 )
 
 func newStarterFormTest(t *testing.T) (*tview.Application, *starterForm) {

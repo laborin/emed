@@ -8,10 +8,11 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
 	"github.com/laborin/emed/internal/ui/components"
-	"github.com/rivo/tview"
 )
 
 // TerminalTab represents a single terminal tab within the Terminal component.
@@ -265,13 +266,6 @@ func (t *Terminal) focusTarget() tview.Primitive {
 	return t.container
 }
 
-func (t *Terminal) switchToTabByIndex(index int) {
-	tabs := t.tabManager.GetTabs()
-	if index >= 0 && index < len(tabs) {
-		t.switchToTabByID(tabs[index].GetID())
-	}
-}
-
 // SetOnHostBell sets a callback used to forward a terminal bell to the
 // host terminal where emed is running.
 func (t *Terminal) SetOnHostBell(handler func()) {
@@ -451,10 +445,7 @@ func (t *Terminal) HasFocus(focused tview.Primitive) bool {
 			return true
 		}
 	}
-	if focused == t.noTermsView {
-		return true
-	}
-	return false
+	return focused == t.noTermsView
 }
 
 // HasTabs returns true if there are any open terminal tabs.

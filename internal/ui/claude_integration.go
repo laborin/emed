@@ -6,9 +6,10 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/claude"
 	"github.com/laborin/emed/internal/logging"
-	"github.com/rivo/tview"
 )
 
 type ClaudeIntegration struct {

@@ -8,8 +8,9 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/laborin/emed/internal/theme"
 	"github.com/rivo/tview"
+
+	"github.com/laborin/emed/internal/theme"
 )
 
 type diffOpKind int
@@ -29,7 +30,7 @@ type diffOp struct {
 
 const (
 	maxLCSCells        int64 = 4_000_000
-	maxRenderedDiffOps       = 5000
+	maxRenderedDiffOps int   = 5000
 )
 
 // DiffMeta carries context info shown in the diff header, so the user
@@ -516,10 +517,11 @@ func renderFallbackDiff(filePath string, oldLines, newLines []string, ops []diff
 
 		prefix := " "
 		color := "white"
-		if op.kind == diffAdded {
+		switch op.kind {
+		case diffAdded:
 			prefix = "+"
 			color = "green"
-		} else if op.kind == diffRemoved {
+		case diffRemoved:
 			prefix = "-"
 			color = "red"
 		}

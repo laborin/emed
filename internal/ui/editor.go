@@ -10,10 +10,11 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
 	"github.com/laborin/emed/internal/ui/components"
-	"github.com/rivo/tview"
 )
 
 // EditorTab represents a single file tab within the Editor component.
@@ -252,13 +253,6 @@ func (e *Editor) focusTarget() tview.Primitive {
 	return e.container
 }
 
-func (e *Editor) switchToTabByIndex(index int) {
-	tabs := e.tabManager.GetTabs()
-	if index >= 0 && index < len(tabs) {
-		e.switchToTabByID(tabs[index].GetID())
-	}
-}
-
 // OpenFile opens a file in a new tab or switches to existing tab.
 func (e *Editor) OpenFile(path string) {
 	if e.singleFileMode {
@@ -396,7 +390,7 @@ func (e *Editor) GetPreviewTabPath() string {
 // since we're about to add a new preview tab immediately after.
 func (e *Editor) closePreviewTab() {
 	e.tabsMu.Lock()
-	var previewTabID int = -1
+	var previewTabID = -1
 	var previewTabPath string
 	var previewTab *EditorTab
 	for i, tab := range e.tabs {
@@ -614,17 +608,6 @@ func (e *Editor) ShowOpenDialog() {
 	// TODO: Implement file open dialog
 }
 
-func (e *Editor) switchToTab(index int) {
-	if index < 0 || index >= len(e.tabs) {
-		return
-	}
-
-	tabID := e.tabManager.GoToTabByIndexWithID(index)
-	if tabID != -1 {
-		e.switchToTabByID(tabID)
-	}
-}
-
 // UpdateTabBar refreshes the tab bar display with current tabs.
 func (e *Editor) UpdateTabBar() {
 	if e.singleFileMode {
@@ -769,9 +752,6 @@ func (e *Editor) releaseTabResources(tab *EditorTab) {
 	tab.searchBar = nil
 }
 
-func (e *Editor) rebuildPages() {
-}
-
 // SaveCurrentFile saves the currently active file to disk.
 func (e *Editor) SaveCurrentFile() {
 	activeID := e.tabManager.GetActiveTabID()
@@ -872,10 +852,7 @@ func (e *Editor) HasFocus(focused tview.Primitive) bool {
 		}
 	}
 	e.tabsMu.RUnlock()
-	if focused == e.noDocsView {
-		return true
-	}
-	return false
+	return focused == e.noDocsView
 }
 
 // UpdateFilePath updates the file path for a tab when a file is renamed.
@@ -1389,7 +1366,7 @@ func (e *Editor) IsFileModified(path string) bool {
 // CloseTabByPath closes a file tab without prompting for save.
 func (e *Editor) CloseTabByPath(path string) bool {
 	e.tabsMu.RLock()
-	var tabID int = -1
+	var tabID = -1
 	for _, tab := range e.tabs {
 		if tab.path == path {
 			tabID = tab.id

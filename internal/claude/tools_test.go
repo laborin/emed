@@ -5,39 +5,6 @@ import (
 	"testing"
 )
 
-type testEditorProvider struct {
-	lastClosedPath string
-}
-
-func (p *testEditorProvider) OpenFile(path string, startLine, endLine int, selectPattern string) error {
-	return nil
-}
-
-func (p *testEditorProvider) CloseTab(path string) error {
-	p.lastClosedPath = path
-	return nil
-}
-
-func (p *testEditorProvider) SaveDocument(path string, content string) error {
-	return nil
-}
-
-func (p *testEditorProvider) GetOpenEditors() []OpenEditor {
-	return nil
-}
-
-func (p *testEditorProvider) CheckDocumentDirty(path string) bool {
-	return false
-}
-
-func (p *testEditorProvider) GetCurrentSelection() *Selection {
-	return nil
-}
-
-func (p *testEditorProvider) GetLatestSelection() *Selection {
-	return nil
-}
-
 type testDiffProvider struct {
 	lastClosedName string
 	closedAll      bool

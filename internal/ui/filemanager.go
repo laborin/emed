@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+
 	"github.com/laborin/emed/internal/config"
 	coreclipboard "github.com/laborin/emed/internal/core/clipboard"
 	"github.com/laborin/emed/internal/core/pathutil"
@@ -15,7 +17,6 @@ import (
 	"github.com/laborin/emed/internal/filemanager/operations"
 	"github.com/laborin/emed/internal/logging"
 	"github.com/laborin/emed/internal/theme"
-	"github.com/rivo/tview"
 )
 
 // FileManager provides file system navigation and file operations.
@@ -690,8 +691,8 @@ func (fm *FileManager) DeleteSelected(parentModal tview.Primitive) {
 	}
 
 	parentNode := fm.htree.FindNodeByPath(parentPath)
-	var currentIndex int = -1
-	var siblingCount int = 0
+	var currentIndex = -1
+	var siblingCount = 0
 
 	if parentNode != nil {
 		children := parentNode.Children
