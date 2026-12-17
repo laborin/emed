@@ -20,6 +20,7 @@ import (
 	"github.com/mattn/go-runewidth"
 	"github.com/rivo/tview"
 
+	"github.com/laborin/emed/internal/core/search"
 	"github.com/laborin/emed/internal/theme"
 )
 
@@ -944,13 +945,9 @@ func (m *ProjectSearchModal) performReplaceAll() {
 		return
 	}
 
-	var replaceRegex *regexp.Regexp
-	if m.useRegex {
-		regex, err := m.buildSearchRegex()
-		if err != nil {
-			return
-		}
-		replaceRegex = regex
+	regex, err := m.buildSearchRegex()
+	if err != nil {
+		return
 	}
 
 	fileResults := make(map[string][]SearchResult)
@@ -970,11 +967,11 @@ func (m *ProjectSearchModal) performReplaceAll() {
 	for filePath, results := range fileResults {
 		if tab, isOpen := openFiles[filePath]; isOpen && tab.IsModified() {
 
-			count := m.replaceInBuffer(tab, results, replaceRegex)
+			count := m.replaceInBuffer(tab, results, regex)
 			bufferReplacements += count
 		} else {
 
-			count, err := m.replaceInFile(filePath, results, replaceRegex)
+			count, err := m.replaceInFile(filePath, results, regex)
 			if err != nil {
 				errorCount++
 			} else {
@@ -987,6 +984,21 @@ func (m *ProjectSearchModal) performReplaceAll() {
 	m.showReplaceSummary(bufferReplacements, filesystemReplacements, errorCount)
 }
 
+// resultLines returns the index of every line with results, without repeats.
+// The columns of the results are not used to replace: the text can be
+// different from the one that was searched.
+func resultLines(results []SearchResult) []int {
+	seen := make(map[int]bool)
+	var lines []int
+	for _, result := range results {
+		if index := result.Line - 1; index >= 0 && !seen[index] {
+			seen[index] = true
+			lines = append(lines, index)
+		}
+	}
+	return lines
+}
+
 func (m *ProjectSearchModal) replaceInBuffer(tab *EditorTab, results []SearchResult, regex *regexp.Regexp) int {
 	if tab.codeEditor == nil || tab.codeEditor.buffer == nil {
 		return 0
@@ -995,35 +1007,14 @@ func (m *ProjectSearchModal) replaceInBuffer(tab *EditorTab, results []SearchRes
 	buffer := tab.codeEditor.buffer
 	replacements := 0
 
-	sort.Slice(results, func(i, j int) bool {
-		if results[i].Line != results[j].Line {
-			return results[i].Line > results[j].Line
+	for _, index := range resultLines(results) {
+		if index >= buffer.GetLineCount() {
+			continue
 		}
-		return results[i].Column > results[j].Column
-	})
-
-	for _, result := range results {
-		lineIdx := result.Line - 1
-		if lineIdx >= 0 && lineIdx < buffer.GetLineCount() {
-			line := string(buffer.GetLine(lineIdx))
-
-			var newLine string
-			if regex != nil {
-
-				newLine = regex.ReplaceAllString(line, m.replaceTerm)
-			} else {
-
-				if result.Column+result.MatchLength <= len(line) {
-					before := line[:result.Column]
-					after := line[result.Column+result.MatchLength:]
-					newLine = before + m.replaceTerm + after
-				} else {
-					continue
-				}
-			}
-
-			buffer.SetLine(lineIdx, []rune(newLine))
-			replacements++
+		line, count := search.ReplaceInLine(string(buffer.GetLine(index)), regex, m.replaceTerm, !m.useRegex)
+		if count > 0 {
+			buffer.SetLine(index, []rune(line))
+			replacements += count
 		}
 	}
 
@@ -1036,7 +1027,6 @@ func (m *ProjectSearchModal) replaceInBuffer(tab *EditorTab, results []SearchRes
 }
 
 func (m *ProjectSearchModal) replaceInFile(filePath string, results []SearchResult, regex *regexp.Regexp) (int, error) {
-
 	content, err := os.ReadFile(filePath)
 	if err != nil {
 		return 0, err
@@ -1045,43 +1035,26 @@ func (m *ProjectSearchModal) replaceInFile(filePath string, results []SearchResu
 	lines := strings.Split(string(content), "\n")
 	replacements := 0
 
-	sort.Slice(results, func(i, j int) bool {
-		if results[i].Line != results[j].Line {
-			return results[i].Line > results[j].Line
+	for _, index := range resultLines(results) {
+		if index >= len(lines) {
+			continue
 		}
-		return results[i].Column > results[j].Column
-	})
-
-	for _, result := range results {
-		lineIdx := result.Line - 1
-		if lineIdx >= 0 && lineIdx < len(lines) {
-			line := lines[lineIdx]
-
-			var newLine string
-			if regex != nil {
-
-				newLine = regex.ReplaceAllString(line, m.replaceTerm)
-			} else {
-
-				if result.Column+result.MatchLength <= len(line) {
-					before := line[:result.Column]
-					after := line[result.Column+result.MatchLength:]
-					newLine = before + m.replaceTerm + after
-				} else {
-					continue
-				}
-			}
-
-			lines[lineIdx] = newLine
-			replacements++
+		// The search does not see the "\r" of Windows line endings
+		text, hadCR := strings.CutSuffix(lines[index], "\r")
+		line, count := search.ReplaceInLine(text, regex, m.replaceTerm, !m.useRegex)
+		if count == 0 {
+			continue
 		}
+		if hadCR {
+			line += "\r"
+		}
+		lines[index] = line
+		replacements += count
 	}
 
 	if replacements > 0 {
-
 		newContent := strings.Join(lines, "\n")
-		err = os.WriteFile(filePath, []byte(newContent), 0644)
-		if err != nil {
+		if err := os.WriteFile(filePath, []byte(newContent), 0644); err != nil {
 			return 0, err
 		}
 	}

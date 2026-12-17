@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -314,7 +315,7 @@ func TestProjectReplaceIsCopied(t *testing.T) {
 	r.l.syncRecovery()
 
 	modal := &ProjectSearchModal{replaceTerm: "replaced"}
-	modal.replaceInBuffer(r.l.editor.GetActiveTab(), []SearchResult{{Line: 1, Column: 4, MatchLength: 5}}, nil)
+	modal.replaceInBuffer(r.l.editor.GetActiveTab(), []SearchResult{{Line: 1}}, regexp.MustCompile("saved"))
 	r.l.syncRecovery()
 	copies := r.copies()
 	if len(copies) != 1 {
