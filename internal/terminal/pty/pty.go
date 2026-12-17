@@ -91,7 +91,7 @@ func (p *PTYManager) Start(cols, rows int) error {
 		Y:    0,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to start PTY: %v", err)
+		return fmt.Errorf("failed to start PTY: %w", err)
 	}
 
 	p.ptm = ptm
@@ -103,12 +103,12 @@ func (p *PTYManager) Start(cols, rows int) error {
 }
 
 // Stop terminates the PTY and associated shell process.
-func (p *PTYManager) Stop() error {
+func (p *PTYManager) Stop() {
 	p.mu.Lock()
 
 	if !p.running {
 		p.mu.Unlock()
-		return nil
+		return
 	}
 
 	p.running = false
@@ -126,12 +126,13 @@ func (p *PTYManager) Stop() error {
 	// Then terminate the process
 	if cmd != nil && cmd.Process != nil {
 		// Try graceful termination first
-		cmd.Process.Signal(syscall.SIGTERM)
+		_ = cmd.Process.Signal(syscall.SIGTERM) // it may have exited already
 
 		// Give it a moment to exit cleanly
-		done := make(chan error, 1)
+		done := make(chan struct{})
 		go func() {
-			done <- cmd.Wait()
+			_ = cmd.Wait() // it was asked to stop, the exit status is not useful
+			close(done)
 		}()
 
 		// Wait for process to exit or timeout
@@ -140,12 +141,10 @@ func (p *PTYManager) Stop() error {
 			// Process exited
 		case <-time.After(100 * time.Millisecond):
 			// Force kill if it doesn't exit
-			cmd.Process.Kill()
+			_ = cmd.Process.Kill()
 			<-done
 		}
 	}
-
-	return nil
 }
 
 // Write sends data to the PTY.

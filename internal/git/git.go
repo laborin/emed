@@ -64,7 +64,7 @@ func GetBlameForLine(filePath string, lineNum int) (*BlameInfo, error) {
 	cmd = exec.Command("git", "-C", dir, "blame", "--porcelain", lineArg, filePath)
 	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git blame failed: %v", err)
+		return nil, fmt.Errorf("git blame failed: %w", err)
 	}
 
 	return parseBlameOutput(string(output))
@@ -214,9 +214,10 @@ func ScanRepositories(root string) []Repository {
 	var repos []Repository
 	seen := make(map[string]bool)
 
-	filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+	// The callback never fails: what can not be read is skipped.
+	_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // keep scanning the other directories
 		}
 
 		if !info.IsDir() {

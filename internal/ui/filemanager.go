@@ -970,11 +970,14 @@ func (fm *FileManager) showInfoModal(node *HTreeNode) {
 	}
 }
 
-func copyToSystemClipboard(text string) error {
+// copyToSystemClipboard copies text and logs the error if it fails.
+func copyToSystemClipboard(text string) {
 	if text == "" {
-		return nil
+		return
 	}
-	return coreclipboard.New().Copy(text)
+	if err := coreclipboard.New().Copy(text); err != nil {
+		logging.Error("Failed to copy to the system clipboard: %v", err)
+	}
 }
 
 // RevealFile expands directories and selects the file in the tree.

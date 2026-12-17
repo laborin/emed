@@ -381,7 +381,7 @@ func (l *Layout) beepHostTerminal() {
 	l.hostScreenMu.Unlock()
 
 	if screen != nil {
-		screen.Beep()
+		_ = screen.Beep() // not every terminal has a bell
 	}
 }
 

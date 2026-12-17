@@ -73,8 +73,8 @@ func (m *BaseTabManager) AddTab(tab Tab) {
 	m.mu.Unlock()
 }
 
-// RemoveTab removes a tab by its ID.
-func (m *BaseTabManager) RemoveTab(id int) error {
+// RemoveTab removes a tab by its ID and reports if it existed.
+func (m *BaseTabManager) RemoveTab(id int) bool {
 	m.mu.Lock()
 
 	for i, tab := range m.tabs {
@@ -103,12 +103,12 @@ func (m *BaseTabManager) RemoveTab(id int) error {
 				lastTabCallback()
 			}
 
-			return nil
+			return true
 		}
 	}
 
 	m.mu.Unlock()
-	return fmt.Errorf("tab with ID %d not found", id)
+	return false
 }
 
 // RemoveTabSilently removes a tab without triggering callbacks.
@@ -133,22 +133,22 @@ func (m *BaseTabManager) RemoveTabSilently(id int) {
 	}
 }
 
-// SwitchToTab switches to the tab with the given ID.
-func (m *BaseTabManager) SwitchToTab(id int) error {
+// SwitchToTab switches to the tab with the given ID and reports if it exists.
+func (m *BaseTabManager) SwitchToTab(id int) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for i, tab := range m.tabs {
 		if tab.GetID() == id {
 			if m.activeTab == i {
-				return nil
+				return true
 			}
 			m.activeTab = i
-			return nil
+			return true
 		}
 	}
 
-	return fmt.Errorf("tab with ID %d not found", id)
+	return false
 }
 
 // GetActiveTabID returns the ID of the currently active tab.

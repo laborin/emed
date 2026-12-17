@@ -154,7 +154,7 @@ func (l *Logger) Error(format string, args ...interface{}) {
 func (l *Logger) Fatal(format string, args ...interface{}) {
 	l.log(FATAL, format, args...)
 	if l.file != nil {
-		l.file.Sync()
+		_ = l.file.Sync() // nowhere to report it
 		l.file.Close()
 	}
 	os.Exit(1)
@@ -173,7 +173,7 @@ func (l *Logger) Close() {
 	defer l.mu.Unlock()
 
 	if l.file != nil {
-		l.file.Sync()
+		_ = l.file.Sync() // nowhere to report it
 		l.file.Close()
 		l.file = nil
 		l.fileLogger = nil

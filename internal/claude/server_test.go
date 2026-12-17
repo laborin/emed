@@ -34,7 +34,10 @@ func dialTestClient(t *testing.T, s *Server) *websocket.Conn {
 	header.Set("Authorization", "Bearer "+s.token)
 
 	url := fmt.Sprintf("ws://127.0.0.1:%d/", s.Port())
-	conn, _, err := websocket.DefaultDialer.Dial(url, header)
+	conn, resp, err := websocket.DefaultDialer.Dial(url, header)
+	if resp != nil {
+		defer resp.Body.Close()
+	}
 	if err != nil {
 		t.Fatalf("failed to dial server: %v", err)
 	}
@@ -91,6 +94,9 @@ func TestServerRejectsMissingToken(t *testing.T) {
 
 	url := fmt.Sprintf("ws://127.0.0.1:%d/", s.Port())
 	conn, resp, err := websocket.DefaultDialer.Dial(url, nil)
+	if resp != nil {
+		defer resp.Body.Close()
+	}
 	if err == nil {
 		conn.Close()
 		t.Fatalf("expected dial without token to fail")

@@ -377,7 +377,7 @@ func (m *ProjectSearchModal) runProjectSearch(ctx context.Context) {
 		defer close(walkDone)
 		walkerErr = filepath.WalkDir(".", func(path string, d fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
-				return nil
+				return nil //nolint:nilerr // keep searching the other directories
 			}
 
 			select {

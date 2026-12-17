@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -127,11 +129,15 @@ func (s *Server) Stop() {
 	if s.server != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		s.server.Shutdown(ctx)
+		if err := s.server.Shutdown(ctx); err != nil {
+			logging.Warn("Claude server did not shut down cleanly: %v", err)
+		}
 	}
 
 	if s.lockMgr != nil {
-		s.lockMgr.Remove()
+		if err := s.lockMgr.Remove(); err != nil && !errors.Is(err, os.ErrNotExist) {
+			logging.Error("Failed to remove the Claude lock file: %v", err)
+		}
 	}
 }
 
