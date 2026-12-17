@@ -320,6 +320,15 @@ func (fm *FileManager) ClearClipboard() {
 	}
 }
 
+// reportError logs a failed file operation and tells the user about it.
+// action completes the sentence "Could not ...".
+func (fm *FileManager) reportError(action string, err error) {
+	logging.Error("Failed to %s: %v", action, err)
+	if fm.app != nil {
+		ShowErrorModal(fm.app, "File Error", fmt.Sprintf("Could not %s.\n\n%s", action, err.Error()))
+	}
+}
+
 // CreateNewDirectory creates a new directory in the current location.
 func (fm *FileManager) CreateNewDirectory() {
 	node := fm.htree.GetCurrentNode()
@@ -343,6 +352,7 @@ func (fm *FileManager) CreateNewDirectory() {
 			break
 		}
 		if !strings.Contains(err.Error(), "already exists") {
+			fm.reportError("create the directory", err)
 			return
 		}
 		dirName = fmt.Sprintf("%s%d", baseName, counter)
@@ -379,7 +389,7 @@ func (fm *FileManager) CreateNewFile() {
 			break
 		}
 		if !strings.Contains(err.Error(), "already exists") {
-			logging.Error("Failed to create file: %v", err)
+			fm.reportError("create the file", err)
 			return
 		}
 		fileName = fmt.Sprintf("%s%d", baseName, counter)
@@ -513,7 +523,8 @@ func (fm *FileManager) PasteClipboard() {
 	}
 
 	if err != nil {
-		logging.Error("Failed to paste %s: %v", clipboardItem.Path, err)
+		fm.RefreshDirectory(targetDir) // a failed copy can leave part of the files
+		fm.reportError(fmt.Sprintf("paste '%s'", sourceName), err)
 		return
 	}
 
@@ -639,6 +650,7 @@ func (fm *FileManager) RenameSelected(parentModal tview.Primitive) {
 				}
 			} else {
 				modal.Close()
+				fm.reportError(fmt.Sprintf("rename '%s'", oldName), err)
 			}
 		} else {
 			modal.Close()
@@ -698,8 +710,8 @@ func (fm *FileManager) DeleteSelected(parentModal tview.Primitive) {
 		if parentModalWrapper, ok := parentModal.(*modalWrapper); ok {
 			fm.showConfirmModalWithParent(parentModalWrapper, "Delete Confirmation", message,
 				func() {
-					fm.performDelete(path, parentPath, currentIndex, siblingCount)
 					parentModalWrapper.Close()
+					fm.performDelete(path, parentPath, currentIndex, siblingCount)
 				},
 				nil)
 		} else {
@@ -721,6 +733,8 @@ func (fm *FileManager) DeleteSelected(parentModal tview.Primitive) {
 func (fm *FileManager) performDelete(path, parentPath string, currentIndex, siblingCount int) {
 	err := fm.fileOps.DeletePath(path)
 	if err != nil {
+		fm.RefreshDirectory(parentPath) // part of a directory can be already deleted
+		fm.reportError(fmt.Sprintf("delete '%s'", filepath.Base(path)), err)
 		return
 	}
 
