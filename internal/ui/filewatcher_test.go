@@ -167,3 +167,31 @@ func TestFileWatcherDirectoryRenameKeepsOpenTabInSync(t *testing.T) {
 		t.Errorf("open tab did not reload after external edit in renamed dir, content = %q", got)
 	}
 }
+
+// TestFileWatcherRetriesDirectoryThatFailed opens a file in a directory that
+// can not be watched yet. Once it can, opening the file again must watch it.
+func TestFileWatcherRetriesDirectoryThatFailed(t *testing.T) {
+	root := evalTempDir(t)
+	fw, batches := startTestWatcher(t, root)
+
+	// Deeper than maxDepth, so only AddOpenFile can add the watch.
+	parts := []string{root}
+	for i := 0; i <= fw.maxDepth; i++ {
+		parts = append(parts, "d")
+	}
+	dir := filepath.Join(parts...)
+	file := filepath.Join(dir, "a.txt")
+
+	fw.AddOpenFile(file)
+	if isWatched(fw, dir) {
+		t.Fatal("a directory that failed must not be marked as watched")
+	}
+
+	mustMkdirAll(t, dir)
+	fw.AddOpenFile(file)
+	if !isWatched(fw, dir) {
+		t.Fatal("the directory must be watched on the second try")
+	}
+	writeFile(t, file, "a")
+	waitForChange(t, batches, file)
+}

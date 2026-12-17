@@ -11,6 +11,7 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/laborin/emed/internal/config"
 	"github.com/laborin/emed/internal/core/pathutil"
+	"github.com/laborin/emed/internal/logging"
 )
 
 // FileChangeType represents the type of file system change.
@@ -213,19 +214,33 @@ func (fw *FileWatcher) addShallowDirectories(dir string, currentDepth int) {
 			continue
 		}
 
-		fw.dirMu.Lock()
-		if !fw.watchedDirs[fullPath] {
-			fw.watchedDirs[fullPath] = true
-			fw.dirMu.Unlock()
-
-			err := fw.watcher.Add(fullPath)
-			if err == nil {
-				fw.addShallowDirectories(fullPath, currentDepth+1)
-			}
-		} else {
-			fw.dirMu.Unlock()
+		if added, err := fw.watchDirectory(fullPath); err != nil {
+			logging.Debug("Failed to watch %s: %v", fullPath, err)
+		} else if added {
+			fw.addShallowDirectories(fullPath, currentDepth+1)
 		}
 	}
+}
+
+// watchDirectory adds a watch for dir and reports if it is a new one. A
+// directory that fails is not left marked as watched, so it can be tried
+// again. The lock is not held during Add, which can wait for the event loop.
+func (fw *FileWatcher) watchDirectory(dir string) (bool, error) {
+	fw.dirMu.Lock()
+	if fw.watchedDirs[dir] {
+		fw.dirMu.Unlock()
+		return false, nil
+	}
+	fw.watchedDirs[dir] = true
+	fw.dirMu.Unlock()
+
+	if err := fw.watcher.Add(dir); err != nil {
+		fw.dirMu.Lock()
+		delete(fw.watchedDirs, dir)
+		fw.dirMu.Unlock()
+		return false, err
+	}
+	return true, nil
 }
 
 func (fw *FileWatcher) ensureDirectoryWatched(dir string) {
@@ -233,21 +248,21 @@ func (fw *FileWatcher) ensureDirectoryWatched(dir string) {
 		return
 	}
 
-	fw.dirMu.RLock()
-	isWatched := fw.watchedDirs[dir]
-	fw.dirMu.RUnlock()
+	if fw.shouldExclude(dir) {
+		return
+	}
 
-	if !isWatched && !fw.shouldExclude(dir) {
-		fw.dirMu.Lock()
-		fw.watchedDirs[dir] = true
-		fw.dirMu.Unlock()
+	added, err := fw.watchDirectory(dir)
+	if err != nil {
+		logging.Warn("Failed to watch %s: %v", dir, err)
+	}
+	if !added && err == nil {
+		return
+	}
 
-		fw.watcher.Add(dir)
-
-		parent := filepath.Dir(dir)
-		if parent != dir && parent != "." && pathutil.IsWithin(fw.rootPath, parent) {
-			fw.ensureDirectoryWatched(parent)
-		}
+	parent := filepath.Dir(dir)
+	if parent != dir && parent != "." && pathutil.IsWithin(fw.rootPath, parent) {
+		fw.ensureDirectoryWatched(parent)
 	}
 }
 
@@ -256,7 +271,8 @@ func (fw *FileWatcher) removeDirectory(dir string) {
 	delete(fw.watchedDirs, dir)
 	fw.dirMu.Unlock()
 
-	fw.watcher.Remove(dir)
+	// The watch may be gone already, fsnotify drops it when dir is deleted.
+	_ = fw.watcher.Remove(dir)
 }
 
 // removeDirectoryTree drops the watches of dir and all its watched
@@ -294,21 +310,15 @@ func (fw *FileWatcher) watchNewDirectory(dir string) {
 		return
 	}
 
-	fw.dirMu.Lock()
-	if len(fw.watchedDirs) >= fw.maxWatchedDirs || fw.watchedDirs[dir] {
-		fw.dirMu.Unlock()
+	if fw.GetWatchedDirsCount() >= fw.maxWatchedDirs {
 		return
 	}
-	fw.watchedDirs[dir] = true
-	fw.dirMu.Unlock()
 
-	if err := fw.watcher.Add(dir); err != nil {
-		fw.dirMu.Lock()
-		delete(fw.watchedDirs, dir)
-		fw.dirMu.Unlock()
-		return
+	if added, err := fw.watchDirectory(dir); err != nil {
+		logging.Debug("Failed to watch %s: %v", dir, err)
+	} else if added {
+		fw.addShallowDirectories(dir, depth+1)
 	}
-	fw.addShallowDirectories(dir, depth+1)
 }
 
 func (fw *FileWatcher) processEvents() {
