@@ -363,47 +363,7 @@ func (dm *EditorDialogManager) ShowSaveErrorDialog(filePath string, saveErr erro
 		return
 	}
 
-	config := EmModalConfig{
-		UseFixedSize:    true,
-		FixedWidth:      64,
-		FixedHeight:     12,
-		BackgroundColor: theme.Current.ModalBg,
-		BorderColor:     theme.Current.Border,
-		TitleColor:      theme.Current.Title,
-		Title:           " Save Failed ",
-		TitleAlign:      tview.AlignCenter,
-	}
-
-	modal, content := NewConfiguredModal(dm.app, config, true)
-	modal.SetPreviousRoot(GetMainAppRoot())
-
-	messageText := fmt.Sprintf(
+	ShowErrorModal(dm.app, "Save Failed", fmt.Sprintf(
 		"Could not save '%s'.\n\n%s\n\nYour changes are still in the editor.",
-		filepath.Base(filePath), saveErr.Error())
-
-	message := tview.NewTextView().
-		SetText(messageText).
-		SetTextAlign(tview.AlignCenter).
-		SetWordWrap(true)
-
-	okBtn := tview.NewButton("OK").
-		SetSelectedFunc(func() {
-			modal.Close()
-		})
-	okBtn.SetStyle(tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(theme.Current.ModalBg))
-	okBtn.SetActivatedStyle(tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorWhite))
-
-	buttonsFlex := tview.NewFlex().SetDirection(tview.FlexColumn).
-		AddItem(nil, 0, 1, false).
-		AddItem(okBtn, 8, 0, true).
-		AddItem(nil, 0, 1, false)
-
-	content.
-		AddItem(nil, 1, 0, false).
-		AddItem(message, 0, 1, false).
-		AddItem(buttonsFlex, 1, 0, true).
-		AddItem(nil, 1, 0, false)
-
-	modal.Show()
-	dm.app.SetFocus(okBtn)
+		filepath.Base(filePath), saveErr.Error()))
 }
