@@ -144,7 +144,7 @@ Untitled documents are included. The copies are made two seconds after an edit a
 ### File Manager
 - Arrow keys: browse project file tree.
 - Enter: Opens the highlighted file on an editor tab.
-- Ctrl+F: Project-wide search, with regex and replace support. Alt+C / Alt+W / Alt+R toggle case, whole word and regex; results show a highlighted fragment of each match; Ctrl+Enter replaces all.
+- Ctrl+F: Project-wide search, with regex and replace support. Alt+C / Alt+W / Alt+R toggle case, whole word and regex; results show a highlighted fragment of each match; Alt+A replaces all, after showing how many matches and files will change. Unsaved tabs are changed in the editor, where you can undo it; the other files are written to disk.
 - Ctrl+N: Creates a new file. Ctrl+Alt+N creates a new directory.
 - Ctrl+R: Renames the highlighted file or directory.
 - Ctrl+D: Deletes the highlighted file or directory.

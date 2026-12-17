@@ -239,6 +239,22 @@ func (e *CodeEditor) SetUnsavedContent(content string, row, col int) {
 	e.setModified(true)
 }
 
+// replaceLine changes the text of one line, with undo. Call finishReplace
+// after the last line.
+func (e *CodeEditor) replaceLine(row int, text string) {
+	e.buffer.DeleteRange(row, 0, row, e.buffer.GetLineLength(row))
+	if text != "" {
+		e.buffer.InsertText(row, 0, text)
+	}
+}
+
+func (e *CodeEditor) finishReplace() {
+	e.selection.Clear()
+	e.ClearSearchHighlights()
+	e.adjustCursorColumn()
+	e.setModified(true)
+}
+
 // SetFilePath binds the editor to a file without reading it.
 func (e *CodeEditor) SetFilePath(path string) {
 	e.filePath = path

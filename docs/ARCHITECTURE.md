@@ -37,7 +37,7 @@ Dependency direction: `cmd` → `ui` → (`core`, `filemanager`, `terminal`, `gi
 
 - **Fixed layout.** Normal mode is the 3-panel layout; single file mode (`emed file.txt`) is a reduced editor-only layout and never creates `.emed/`.
 - **Search replacement bounds.** Invalid match ranges are ignored. Replace-all validates both original columns and columns shifted by earlier replacements.
-- **Project replace.** Every line with results is processed once, with the text it has at that moment. The positions found by the search are not used, because the file or the open buffer can be different by then.
+- **Project replace.** Each file is processed once, also when it is reachable through a symlink, and only inside the project. Files are written to disk; tabs with unsaved changes are edited in their buffer, with undo. Every line is replaced in one pass with its current text, the positions found by the search are not used because they can be old.
 - **Whole word search.** Plain and regex search use the same Unicode word rule: letters, decimal digits and `_` are word characters. Go's `\b` is ASCII only, so regex mode does not use it: the pattern is wrapped as `(pattern)(?:$|[^\p{L}\p{Nd}_])` and the left side is checked in code.
 - **Buffer is the source of truth.** Soft line wrap is only a visual layer over real lines (cursor, mouse and scroll map through the wrap map), saved content is never changed by it.
 - **One diff viewer.** Claude diffs use the internal diff view. Diffs that arrive while another modal is open are queued and shown when the screen is free.

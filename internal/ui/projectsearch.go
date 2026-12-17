@@ -20,7 +20,6 @@ import (
 	"github.com/mattn/go-runewidth"
 	"github.com/rivo/tview"
 
-	"github.com/laborin/emed/internal/core/search"
 	"github.com/laborin/emed/internal/theme"
 )
 
@@ -43,6 +42,8 @@ type ProjectSearchModal struct {
 	resultsList *tview.List
 	previewText *tview.TextView
 	container   *tview.Flex
+	pages       *tview.Pages
+	hint        *tview.TextView
 
 	searchTerm    string
 	replaceTerm   string
@@ -51,6 +52,8 @@ type ProjectSearchModal struct {
 	useRegex      bool
 
 	results          []SearchResult
+	resultsQuery     searchQuery // the search that gave the results, once it ended
+	runningQuery     searchQuery
 	selectedIdx      int
 	searchTimer      *time.Timer
 	searchMutex      sync.Mutex
@@ -65,6 +68,7 @@ type ProjectSearchModal struct {
 	searchField  *tview.InputField
 	replaceField *tview.InputField
 	updatingList bool
+	dialogDone   func(button string) // set while a question is open
 }
 
 // NewProjectSearchModal creates a new project search modal
@@ -107,9 +111,16 @@ func (m *ProjectSearchModal) setupUI() {
 		m.debouncedSearch()
 	})
 
-	hint := tview.NewTextView().SetDynamicColors(true).SetTextAlign(tview.AlignRight)
-	hint.SetBackgroundColor(bg)
-	hint.SetText("[#666666]Ctrl+Enter replace all[-]")
+	m.hint = tview.NewTextView().SetDynamicColors(true).SetTextAlign(tview.AlignRight)
+	m.hint.SetBackgroundColor(bg)
+	m.hint.SetText(replaceAllHint)
+	m.hint.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
+		if action == tview.MouseLeftClick {
+			m.confirmReplaceAll()
+			return action, nil
+		}
+		return action, event
+	})
 
 	searchRow := tview.NewFlex().SetDirection(tview.FlexColumn).
 		AddItem(m.searchField, 0, 1, true).
@@ -120,7 +131,7 @@ func (m *ProjectSearchModal) setupUI() {
 	replaceRow := tview.NewFlex().SetDirection(tview.FlexColumn).
 		AddItem(m.replaceField, 0, 1, false).
 		AddItem(tview.NewBox().SetBackgroundColor(bg), 1, 0, false).
-		AddItem(hint, 24, 0, false)
+		AddItem(m.hint, 24, 0, false)
 	replaceRow.SetBackgroundColor(bg)
 
 	m.form = tview.NewFlex().SetDirection(tview.FlexRow).
@@ -161,6 +172,7 @@ func (m *ProjectSearchModal) setupUI() {
 	m.container = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(m.form, 3, 0, true).
 		AddItem(resultsPanel, 0, 1, false)
+	m.pages = tview.NewPages().AddPage("search", m.container, true, true)
 
 	m.setupKeyboardHandlers()
 }
@@ -169,7 +181,7 @@ func (m *ProjectSearchModal) setupKeyboardHandlers() {
 
 	m.form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Modifiers()&tcell.ModAlt != 0 && event.Key() == tcell.KeyRune {
-			if m.toggles.HandleAltRune(event.Rune()) {
+			if m.toggles.HandleAltRune(event.Rune()) || m.handleReplaceRune(event.Rune()) {
 				return nil
 			}
 		}
@@ -216,18 +228,15 @@ func (m *ProjectSearchModal) setupKeyboardHandlers() {
 			m.updateResultsList()
 			m.updatePreview()
 			return nil
-		case tcell.KeyEnter:
-			if event.Modifiers()&tcell.ModCtrl != 0 {
-
-				m.performReplaceAll()
-				return nil
-			}
-			return event
 		}
 		return event
 	})
 
 	m.resultsList.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Modifiers()&tcell.ModAlt != 0 && event.Key() == tcell.KeyRune && m.handleReplaceRune(event.Rune()) {
+			return nil
+		}
+
 		switch event.Key() {
 		case tcell.KeyEscape:
 			if m.onClose != nil {
@@ -314,6 +323,7 @@ func (m *ProjectSearchModal) performSearch() {
 	}
 
 	m.cancelSearch()
+	query := m.query()
 
 	m.searchMutex.Lock()
 	m.searching = true
@@ -327,6 +337,8 @@ func (m *ProjectSearchModal) performSearch() {
 			return
 		}
 		m.results = nil
+		m.resultsQuery = searchQuery{}
+		m.runningQuery = query
 		m.selectedIdx = -1
 		m.resultsList.Clear()
 		m.previewText.Clear()
@@ -476,6 +488,9 @@ func (m *ProjectSearchModal) publishResults(ctx context.Context, results []Searc
 			m.searchMutex.Lock()
 			m.searching = false
 			m.searchMutex.Unlock()
+			m.resultsQuery = m.runningQuery
+			m.runningQuery = searchQuery{}
+			m.hint.SetText(replaceAllHint)
 		}
 
 		m.updateResultsList()
@@ -940,150 +955,6 @@ func (m *ProjectSearchModal) truncatePathFromLeft(path string, maxWidth int) str
 	return runewidth.TruncateLeft(path, width-maxWidth+1, "…")
 }
 
-func (m *ProjectSearchModal) performReplaceAll() {
-	if m.replaceTerm == "" || len(m.results) == 0 {
-		return
-	}
-
-	regex, err := m.buildSearchRegex()
-	if err != nil {
-		return
-	}
-
-	fileResults := make(map[string][]SearchResult)
-	for _, result := range m.results {
-		fileResults[result.FilePath] = append(fileResults[result.FilePath], result)
-	}
-
-	openFiles := make(map[string]*EditorTab)
-	if m.getOpenFiles != nil {
-		openFiles = m.getOpenFiles()
-	}
-
-	bufferReplacements := 0
-	filesystemReplacements := 0
-	errorCount := 0
-
-	for filePath, results := range fileResults {
-		if tab, isOpen := openFiles[filePath]; isOpen && tab.IsModified() {
-
-			count := m.replaceInBuffer(tab, results, regex)
-			bufferReplacements += count
-		} else {
-
-			count, err := m.replaceInFile(filePath, results, regex)
-			if err != nil {
-				errorCount++
-			} else {
-				// Open tabs without changes are reloaded by the file watcher
-				filesystemReplacements += count
-			}
-		}
-	}
-
-	m.showReplaceSummary(bufferReplacements, filesystemReplacements, errorCount)
-}
-
-// resultLines returns the index of every line with results, without repeats.
-// The columns of the results are not used to replace: the text can be
-// different from the one that was searched.
-func resultLines(results []SearchResult) []int {
-	seen := make(map[int]bool)
-	var lines []int
-	for _, result := range results {
-		if index := result.Line - 1; index >= 0 && !seen[index] {
-			seen[index] = true
-			lines = append(lines, index)
-		}
-	}
-	return lines
-}
-
-func (m *ProjectSearchModal) replaceInBuffer(tab *EditorTab, results []SearchResult, regex *regexp.Regexp) int {
-	if tab.codeEditor == nil || tab.codeEditor.buffer == nil {
-		return 0
-	}
-
-	buffer := tab.codeEditor.buffer
-	replacements := 0
-
-	for _, index := range resultLines(results) {
-		if index >= buffer.GetLineCount() {
-			continue
-		}
-		line, count := search.ReplaceInLine(string(buffer.GetLine(index)), regex, m.replaceTerm, !m.useRegex)
-		if count > 0 {
-			buffer.SetLine(index, []rune(line))
-			replacements += count
-		}
-	}
-
-	if replacements > 0 {
-		buffer.SetModified(true)
-		tab.SetModified(true)
-	}
-
-	return replacements
-}
-
-func (m *ProjectSearchModal) replaceInFile(filePath string, results []SearchResult, regex *regexp.Regexp) (int, error) {
-	content, err := os.ReadFile(filePath)
-	if err != nil {
-		return 0, err
-	}
-
-	lines := strings.Split(string(content), "\n")
-	replacements := 0
-
-	for _, index := range resultLines(results) {
-		if index >= len(lines) {
-			continue
-		}
-		// The search does not see the "\r" of Windows line endings
-		text, hadCR := strings.CutSuffix(lines[index], "\r")
-		line, count := search.ReplaceInLine(text, regex, m.replaceTerm, !m.useRegex)
-		if count == 0 {
-			continue
-		}
-		if hadCR {
-			line += "\r"
-		}
-		lines[index] = line
-		replacements += count
-	}
-
-	if replacements > 0 {
-		newContent := strings.Join(lines, "\n")
-		if err := os.WriteFile(filePath, []byte(newContent), 0644); err != nil {
-			return 0, err
-		}
-	}
-
-	return replacements, nil
-}
-
-func (m *ProjectSearchModal) showReplaceSummary(bufferCount, filesystemCount, errorCount int) {
-	modal := tview.NewModal()
-
-	text := fmt.Sprintf("Replace All completed:\n\n• %d replacements in open buffers\n• %d replacements in filesystem",
-		bufferCount, filesystemCount)
-
-	if errorCount > 0 {
-		text += fmt.Sprintf("\n• %d files could not be updated", errorCount)
-	}
-
-	modal.SetText(text)
-	modal.AddButtons([]string{"OK"})
-	modal.SetDoneFunc(func(buttonIndex int, buttonLabel string) {
-		m.app.SetRoot(m.container, true)
-		if m.onClose != nil {
-			m.onClose()
-		}
-	})
-
-	m.app.SetRoot(modal, true)
-}
-
 // SetCallbacks sets the callback functions
 func (m *ProjectSearchModal) SetCallbacks(onFileOpen func(string, int, int), getOpenFiles func() map[string]*EditorTab, onClose func()) {
 	m.onFileOpen = onFileOpen
@@ -1092,8 +963,8 @@ func (m *ProjectSearchModal) SetCallbacks(onFileOpen func(string, int, int), get
 }
 
 // GetContainer returns the container for the modal
-func (m *ProjectSearchModal) GetContainer() *tview.Flex {
-	return m.container
+func (m *ProjectSearchModal) GetContainer() tview.Primitive {
+	return m.pages
 }
 
 // RestoreState restores the persistent state

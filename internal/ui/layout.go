@@ -1455,6 +1455,10 @@ func (l *Layout) showProjectSearch() {
 	var content *tview.Flex
 	l.projectSearchModalWrapper, content = NewConfiguredModal(l.app, config, true)
 	l.projectSearchModalWrapper.SetPreviousRoot(l.root)
+	search := l.projectSearchModal
+	l.projectSearchModalWrapper.modal.SetCancelGuard(func() bool {
+		return !search.closeDialog() // Esc closes the question first
+	})
 
 	content.AddItem(l.projectSearchModal.GetContainer(), 0, 1, true)
 

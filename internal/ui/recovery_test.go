@@ -307,7 +307,7 @@ func TestClosedAndRenamedTabs(t *testing.T) {
 	}
 }
 
-// Project replace changes the buffer directly, without the editor widget.
+// Project replace changes the tabs that are not active too.
 func TestProjectReplaceIsCopied(t *testing.T) {
 	r := newRecoveryTest(t)
 	r.l.OpenFile(r.path("a.txt"))
@@ -315,7 +315,7 @@ func TestProjectReplaceIsCopied(t *testing.T) {
 	r.l.syncRecovery()
 
 	modal := &ProjectSearchModal{replaceTerm: "replaced"}
-	modal.replaceInBuffer(r.l.editor.GetActiveTab(), []SearchResult{{Line: 1}}, regexp.MustCompile("saved"))
+	modal.replaceInTab(r.l.editor.GetActiveTab(), regexp.MustCompile("saved"))
 	r.l.syncRecovery()
 	copies := r.copies()
 	if len(copies) != 1 {

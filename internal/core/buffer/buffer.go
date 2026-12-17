@@ -1103,14 +1103,6 @@ func (b *TextBuffer) isAtSavePoint() bool {
 	return b.undoStack[b.savePointIdx-1].ID == b.savePointID
 }
 
-// SetLine replaces the content of a specific line
-func (b *TextBuffer) SetLine(row int, content []rune) {
-	if row >= 0 && row < len(b.lines) {
-		b.lines[row] = content
-		b.modified = true
-	}
-}
-
 // ClearTokenCache clears the syntax highlighting token cache
 func (b *TextBuffer) ClearTokenCache() {
 	// Token cache is handled in the CodeEditor, not the buffer
