@@ -192,13 +192,16 @@ func (f *FileOperations) copyFile(src, dst string) error {
 	return os.Chmod(dst, srcInfo.Mode())
 }
 
+// copyDirectory copies src to dst recursively. dst stays writable until its
+// entries are copied and gets the mode of src at the end, so read-only
+// directories can be copied too.
 func (f *FileOperations) copyDirectory(src, dst string) error {
 	srcInfo, err := os.Stat(src)
 	if err != nil {
 		return err
 	}
 
-	err = os.MkdirAll(dst, srcInfo.Mode())
+	err = os.MkdirAll(dst, srcInfo.Mode()|0o700)
 	if err != nil {
 		return err
 	}
@@ -226,7 +229,7 @@ func (f *FileOperations) copyDirectory(src, dst string) error {
 		}
 	}
 
-	return nil
+	return os.Chmod(dst, srcInfo.Mode())
 }
 
 // copySymlink recreates the symlink at src as dst with the same target,

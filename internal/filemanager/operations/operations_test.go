@@ -244,6 +244,45 @@ func TestCopyPathDirectoryKeepsSymlinks(t *testing.T) {
 	}
 }
 
+func TestCopyPathReadOnlyDirectory(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src")
+	dst := filepath.Join(root, "dst")
+	writeFile(t, filepath.Join(src, "a.txt"), "a")
+	writeFile(t, filepath.Join(src, "sub", "b.txt"), "b")
+
+	for _, dir := range []string{filepath.Join(src, "sub"), src} {
+		if err := os.Chmod(dir, 0o555); err != nil {
+			t.Fatalf("chmod failed: %v", err)
+		}
+	}
+	t.Cleanup(func() {
+		for _, dir := range []string{src, filepath.Join(src, "sub"), dst, filepath.Join(dst, "sub")} {
+			_ = os.Chmod(dir, 0o755)
+		}
+	})
+
+	if err := New(root).CopyPath(src, dst); err != nil {
+		t.Fatalf("copy failed: %v", err)
+	}
+
+	if got := readFile(t, filepath.Join(dst, "a.txt")); got != "a" {
+		t.Fatalf("a.txt content = %q", got)
+	}
+	if got := readFile(t, filepath.Join(dst, "sub", "b.txt")); got != "b" {
+		t.Fatalf("sub/b.txt content = %q", got)
+	}
+	for _, dir := range []string{dst, filepath.Join(dst, "sub")} {
+		info, err := os.Stat(dir)
+		if err != nil {
+			t.Fatalf("stat failed: %v", err)
+		}
+		if got := info.Mode().Perm(); got != 0o555 {
+			t.Fatalf("%s mode = %o, want 555", dir, got)
+		}
+	}
+}
+
 func TestCopyPathSymlinkCopiesTheLink(t *testing.T) {
 	// "." is the important case: following a link to its own parent directory
 	// makes the copy recurse into itself.
